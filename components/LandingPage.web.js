@@ -10,21 +10,30 @@ import {
   StatusBar,
   Image,
   Animated,
+  Easing,
   TextInput
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import VastuFooter from './VastuFooter';
 import SmartLayoutSection from './SmartLayoutSection';
 import WorkflowCarousel from './PeopleCarousel';
+import VastuHouse3D from './three/VastuHouse3D';
+import TiltCard from './three/TiltCard';
+import FloatingObject3D from './three/FloatingObject3D';
 
-// Scroll Reveal Animation Wrapper for Website view
-const RevealWrapper = ({ children, delay = 0, duration = 800, xOffset = 0, yOffset = 30, style }) => {
-  const animatedValue = useRef(new Animated.Value(0)).current;
+const SERVICE_OBJECTS = { input: 'grid', core: 'gyro', pdf: 'doc' };
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Scroll Reveal Animation Wrapper for Website view: sections swing up out of a 3D tilt
+const RevealWrapper = ({ children, delay = 0, duration = 900, xOffset = 0, yOffset = 30, tilt = 10, align = 'center', style }) => {
+  const animatedValue = useRef(new Animated.Value(prefersReducedMotion() ? 1 : 0)).current;
   const viewRef = useRef(null);
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.IntersectionObserver) {
+    if (prefersReducedMotion() || Platform.OS !== 'web' || typeof window === 'undefined' || !window.IntersectionObserver) {
       setIsVisible(true);
       return;
     }
@@ -60,6 +69,7 @@ const RevealWrapper = ({ children, delay = 0, duration = 800, xOffset = 0, yOffs
         toValue: 1,
         duration: duration,
         delay: delay,
+        easing: Easing.bezier(0.22, 1, 0.36, 1),
         useNativeDriver: true,
       }).start();
     }
@@ -75,14 +85,29 @@ const RevealWrapper = ({ children, delay = 0, duration = 800, xOffset = 0, yOffs
     outputRange: [xOffset, 0],
   });
 
+  const rotateX = animatedValue.interpolate({
+    inputRange: [0, 1],
+    outputRange: [`${tilt}deg`, '0deg'],
+  });
+
+  const rotateY = animatedValue.interpolate({
+    inputRange: [0, 1],
+    outputRange: [`${xOffset === 0 ? 0 : xOffset > 0 ? -tilt : tilt}deg`, '0deg'],
+  });
+
+  const scale = animatedValue.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.96, 1],
+  });
+
   return (
-    <View ref={viewRef} style={[{ width: '100%', alignItems: 'center' }, style]}>
+    <View ref={viewRef} style={[{ width: '100%', alignItems: align }, style]}>
       <Animated.View
         style={{
           opacity: animatedValue,
-          transform: [{ translateY }, { translateX }],
+          transform: [{ perspective: 1000 }, { translateY }, { translateX }, { rotateX }, { rotateY }, { scale }],
           width: '100%',
-          alignItems: 'center',
+          alignItems: align,
         }}
       >
         {children}
@@ -125,12 +150,12 @@ const FAQSection = ({ theme, language, isDesktop }) => {
 
   const activeTheme = theme || {
     colors: {
-      background: '#FAFAFA',
+      background: '#F3EDE2',
       surface: '#FFFFFF',
       text: '#111111',
       textSecondary: '#52525B',
       border: '#E4E4E7',
-      primary: '#070262',
+      primary: '#1F3D2B',
       accent: '#FBBF24',
       divider: '#E4E4E7'
     }
@@ -139,7 +164,7 @@ const FAQSection = ({ theme, language, isDesktop }) => {
   const isDark = activeTheme.colors.background === '#000000' || activeTheme.colors.background === '#121212';
   const brandHighlight = isDark 
     ? (activeTheme.colors.accent || '#FBBF24') 
-    : (activeTheme.colors.primary || '#070262');
+    : (activeTheme.colors.primary || '#1F3D2B');
 
   const faqStyles = StyleSheet.create({
     container: {
@@ -291,7 +316,7 @@ const FAQSection = ({ theme, language, isDesktop }) => {
                   </Text>
                   <View style={itemIconStyle}>
                     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="m4.5 7.2 3.793 3.793a1 1 0 0 0 1.414 0L13.5 7.2" stroke={isOpen ? brandHighlight : "#1D293D"} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="m4.5 7.2 3.793 3.793a1 1 0 0 0 1.414 0L13.5 7.2" stroke={isOpen ? brandHighlight : activeTheme.colors.text} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </View>
                 </TouchableOpacity>
@@ -331,15 +356,15 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
 
   const activeTheme = theme || {
     colors: {
-      background: '#FAFAFA',
+      background: '#F3EDE2',
       surface: '#FFFFFF',
       text: '#1F2937',
       textSecondary: '#6B7280',
       border: '#E5E7EB',
-      primary: '#070262',
+      primary: '#1F3D2B',
       accent: '#FBBF24',
       divider: '#F3F4F6',
-      primaryLight: '#EEF2F6',
+      primaryLight: '#E4EBDF',
       success: '#10B981',
       warning: '#F59E0B',
       danger: '#EF4444'
@@ -349,7 +374,11 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
   const isDark = activeTheme.colors.background === '#000000' || activeTheme.colors.background === '#121212';
   const brandHighlight = isDark 
     ? (activeTheme.colors.accent || '#FBBF24') 
-    : (activeTheme.colors.primary || '#070262');
+    : (activeTheme.colors.primary || '#1F3D2B');
+
+  // Light themes get a deep green panel with beige type; dark keeps its own look
+  const onGreen = !isDark;
+  const cream = '#F3EDE2';
 
   const newsletterStyles = StyleSheet.create({
     container: {
@@ -360,10 +389,10 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
       marginBottom: 20,
     },
     card: {
-      backgroundColor: activeTheme.colors.primaryLight || '#EEF2F6',
-      borderRadius: 20,
+      backgroundColor: onGreen ? activeTheme.colors.primary : (activeTheme.colors.primaryLight || '#E4EBDF'),
+      borderRadius: 24,
       borderWidth: 1,
-      borderColor: activeTheme.colors.border || '#E5E7EB',
+      borderColor: onGreen ? activeTheme.colors.primary : (activeTheme.colors.border || '#E5E7EB'),
       padding: isDesktop ? 40 : 24,
       flexDirection: isDesktop ? 'row' : 'column-reverse',
       alignItems: 'center',
@@ -382,7 +411,7 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
       width: 260,
       height: 260,
       borderRadius: 130,
-      backgroundColor: brandHighlight + '0C',
+      backgroundColor: onGreen ? 'rgba(200,162,74,0.14)' : brandHighlight + '0C',
       top: -80,
       right: -80,
     },
@@ -391,7 +420,7 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
       width: 180,
       height: 180,
       borderRadius: 90,
-      backgroundColor: (isDark ? '#FFFFFF' : activeTheme.colors.primary) + '05',
+      backgroundColor: onGreen ? 'rgba(243,237,226,0.06)' : '#FFFFFF05',
       bottom: -40,
       left: -40,
     },
@@ -415,7 +444,7 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
     badgeText: {
       fontSize: 12.5,
       fontWeight: '700',
-      color: brandHighlight,
+      color: onGreen ? (activeTheme.colors.accent || '#C8A24A') : brandHighlight,
       textTransform: 'uppercase',
       letterSpacing: 1.5,
       marginBottom: 10,
@@ -423,14 +452,14 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
     heading: {
       fontSize: isDesktop ? 30 : 22,
       fontWeight: '700',
-      color: activeTheme.colors.text,
+      color: onGreen ? cream : activeTheme.colors.text,
       lineHeight: isDesktop ? 36 : 28,
       marginBottom: 12,
       letterSpacing: -0.5,
     },
     subheading: {
       fontSize: 14,
-      color: activeTheme.colors.textSecondary,
+      color: onGreen ? 'rgba(243,237,226,0.78)' : activeTheme.colors.textSecondary,
       lineHeight: 21,
       marginBottom: 24,
     },
@@ -458,7 +487,7 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
       shadowRadius: 2,
     },
     button: {
-      backgroundColor: brandHighlight,
+      backgroundColor: onGreen ? (activeTheme.colors.accent || '#C8A24A') : brandHighlight,
       borderRadius: 10,
       paddingHorizontal: 22,
       paddingVertical: 12,
@@ -473,7 +502,7 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
       elevation: 2,
     },
     buttonText: {
-      color: isDark && brandHighlight === activeTheme.colors.accent ? '#111111' : '#FFFFFF',
+      color: onGreen ? activeTheme.colors.primary : (isDark && brandHighlight === activeTheme.colors.accent ? '#111111' : '#FFFFFF'),
       fontSize: 14,
       fontWeight: '700',
     },
@@ -490,18 +519,18 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
     },
     successText: {
       fontSize: 14,
-      color: activeTheme.colors.success,
+      color: onGreen ? cream : activeTheme.colors.success,
       fontWeight: '600',
     },
     errorText: {
       fontSize: 13,
-      color: activeTheme.colors.danger,
+      color: onGreen ? '#F4B4A4' : activeTheme.colors.danger,
       marginTop: 6,
       fontWeight: '500',
     },
     trustText: {
       fontSize: 12,
-      color: activeTheme.colors.textSecondary,
+      color: onGreen ? 'rgba(243,237,226,0.7)' : activeTheme.colors.textSecondary,
       marginTop: 10,
       opacity: 0.8,
     }
@@ -564,7 +593,7 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
                   <Ionicons 
                     name={status === 'subscribing' ? "hourglass-outline" : "paper-plane-outline"} 
                     size={16} 
-                    color={isDark && brandHighlight === activeTheme.colors.accent ? '#111111' : '#FFFFFF'} 
+                    color={onGreen ? activeTheme.colors.primary : (isDark && brandHighlight === activeTheme.colors.accent ? '#111111' : '#FFFFFF')} 
                   />
                 </TouchableOpacity>
               </View>
@@ -584,10 +613,7 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
 
         {/* Right Side: 3D Transparent Image */}
         <View style={newsletterStyles.imageWrapper}>
-          <Image 
-            source={{ uri: 'https://img.icons8.com/3d-fluency/375/mail.png' }}
-            style={newsletterStyles.image}
-          />
+          <FloatingObject3D kind="compass" size={isDesktop ? 230 : 170} green={isDark ? '#4C8A5F' : '#1F3D2B'} beige="#EFE6D3" isDark={isDark} />
         </View>
       </View>
     </View>
@@ -597,6 +623,7 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
 export default function LandingPage({ onGetStarted, theme, renderInputs, language, scrollToInputsOnMount }) {
   const [windowWidth, setWindowWidth] = useState(Dimensions.get('window').width);
   const scrollRef = useRef(null);
+  const inputsYRef = useRef(null);
 
   useEffect(() => {
     const subscription = Dimensions.addEventListener('change', ({ window }) => {
@@ -609,23 +636,27 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
   useEffect(() => {
     if (scrollToInputsOnMount) {
       const timer = setTimeout(() => {
-        scrollRef.current?.scrollTo({ y: 1650, animated: true });
+        const y = inputsYRef.current != null ? Math.max(0, inputsYRef.current - 24) : 1650;
+        scrollRef.current?.scrollTo({ y, animated: true });
       }, 150);
       return () => clearTimeout(timer);
     }
   }, [scrollToInputsOnMount]);
 
   const isDesktop = windowWidth >= 768;
+  // Side-by-side hero needs room for both the copy and the 3D scene
+  const isWide = windowWidth >= 1024;
+  const heroAlign = isWide ? 'flex-start' : 'center';
   
   // Set theme fallbacks
   const activeTheme = theme || {
     colors: {
-      background: '#FAFAFA',
+      background: '#F3EDE2',
       surface: '#FFFFFF',
       text: '#111111',
       textSecondary: '#52525B',
       border: '#E4E4E7',
-      primary: '#070262',
+      primary: '#1F3D2B',
       accent: '#FBBF24'
     }
   };
@@ -635,24 +666,26 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
   // Calculate dynamic highlight color matching the active theme's style context
   const brandHighlight = isDark 
     ? (activeTheme.colors.accent || '#FBBF24') 
-    : (activeTheme.colors.primary || '#070262');
+    : (activeTheme.colors.primary || '#1F3D2B');
 
-  const styles = getStyles(activeTheme, isDark, isDesktop, brandHighlight);
+  const styles = getStyles(activeTheme, isDark, isDesktop, brandHighlight, isWide);
 
   const renderMockupThumbnail = (type, title, desc, iconName, color, index = 0) => {
     return (
-      <RevealWrapper key={type} delay={index * 150} yOffset={45} style={{ flex: 1, minWidth: 260, maxWidth: 320 }}>
-        <TouchableOpacity 
-          style={[styles.mockupThumbnail, { borderColor: activeTheme.colors.border, width: '100%' }]} 
-          activeOpacity={0.8}
-          onPress={() => onGetStarted(type)}
-        >
-          <View style={[styles.thumbnailIconCircle, { backgroundColor: color + '15' }]}>
-            <Ionicons name={iconName} size={22} color={color} />
-          </View>
-          <Text style={styles.thumbnailTitle}>{title}</Text>
-          <Text style={styles.thumbnailDesc}>{desc}</Text>
-        </TouchableOpacity>
+      <RevealWrapper key={type} delay={index * 150} yOffset={45} tilt={18} style={{ flex: 1, minWidth: 260, maxWidth: 320 }}>
+        <TiltCard glareColor={isDark ? 'rgba(251,191,36,0.25)' : 'rgba(255,255,255,0.7)'}>
+          <TouchableOpacity
+            style={[styles.mockupThumbnail, { borderColor: activeTheme.colors.border, width: '100%', maxWidth: '100%' }]}
+            activeOpacity={0.8}
+            onPress={() => onGetStarted(type)}
+          >
+            <View style={[styles.thumbnailObject, { backgroundColor: color + '14' }]}>
+              <FloatingObject3D kind={SERVICE_OBJECTS[type] || 'compass'} size={112} green={isDark ? '#4C8A5F' : '#1F3D2B'} isDark={isDark} />
+            </View>
+            <Text style={styles.thumbnailTitle}>{title}</Text>
+            <Text style={styles.thumbnailDesc}>{desc}</Text>
+          </TouchableOpacity>
+        </TiltCard>
       </RevealWrapper>
     );
   };
@@ -667,60 +700,76 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
       <View style={styles.heroOuter}>
         <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
-        {/* Ratings Badge */}
-        <RevealWrapper delay={0} yOffset={20}>
-          <View style={styles.ratingsBadge}>
-            <View style={styles.gLogoCircle}>
-              <Text style={styles.gLetter}>G</Text>
-            </View>
-            <Text style={styles.ratingNumber}>4.5</Text>
-            <View style={styles.starsRow}>
-              {Array(5).fill(0).map((_, i) => (
-                <Ionicons key={i} name="star" size={14} color="#FF6900" style={styles.starIcon} />
-              ))}
-            </View>
-            <Text style={styles.reviewsText}>254 reviews</Text>
+        {/* Hero: copy on the left, interactive 3D Vastu house on the right */}
+        <View style={styles.heroRow}>
+          <View style={styles.heroCopy}>
+            {/* Ratings Badge */}
+            <RevealWrapper delay={0} yOffset={20} align={heroAlign}>
+              <View style={styles.ratingsBadge}>
+                <View style={styles.gLogoCircle}>
+                  <Text style={styles.gLetter}>G</Text>
+                </View>
+                <Text style={styles.ratingNumber}>4.5</Text>
+                <View style={styles.starsRow}>
+                  {Array(5).fill(0).map((_, i) => (
+                    <Ionicons key={i} name="star" size={14} color="#FF6900" style={styles.starIcon} />
+                  ))}
+                </View>
+                <Text style={styles.reviewsText}>254 reviews</Text>
+              </View>
+            </RevealWrapper>
+
+            {/* Hero Heading Section */}
+            <RevealWrapper delay={150} yOffset={30} align={heroAlign}>
+              <Text style={styles.heroTitle}>
+                Turn plot dimensions to outstanding Vastu layouts, in seconds
+              </Text>
+            </RevealWrapper>
+
+            <RevealWrapper delay={300} yOffset={30} align={heroAlign}>
+              <Text style={styles.heroSubtitle}>
+                Generate customized, professional floor plans based on your plot size, facing direction, and Vedic Vastu calculations instantly.
+              </Text>
+            </RevealWrapper>
+
+            {/* Large CTA Button */}
+            <RevealWrapper delay={450} yOffset={30} align={heroAlign}>
+              <TouchableOpacity style={styles.primaryCtaBtn} activeOpacity={0.9} onPress={() => onGetStarted('login')}>
+                <Ionicons name="flash-outline" size={16} color={isDark ? '#111111' : '#FFFFFF'} style={{ marginRight: 6 }} />
+                <Text style={styles.primaryCtaText}>Get Started for Free</Text>
+              </TouchableOpacity>
+            </RevealWrapper>
+
+            {/* Trust checkmarks */}
+            <RevealWrapper delay={600} yOffset={20} align={heroAlign}>
+              <View style={styles.trustRow}>
+                <View style={styles.trustItem}>
+                  <View style={styles.bulletIndicator} />
+                  <Text style={styles.trustText}>Vastu Compliance</Text>
+                </View>
+                <View style={styles.trustItem}>
+                  <View style={styles.bulletIndicator} />
+                  <Text style={styles.trustText}>Instant PDF Export</Text>
+                </View>
+                <View style={styles.trustItem}>
+                  <View style={styles.bulletIndicator} />
+                  <Text style={styles.trustText}>Vedic Mathematics</Text>
+                </View>
+              </View>
+            </RevealWrapper>
           </View>
-        </RevealWrapper>
 
-        {/* Hero Heading Section */}
-        <RevealWrapper delay={150} yOffset={30}>
-          <Text style={styles.heroTitle}>
-            Turn plot dimensions to outstanding Vastu layouts, in seconds
-          </Text>
-        </RevealWrapper>
-        
-        <RevealWrapper delay={300} yOffset={30}>
-          <Text style={styles.heroSubtitle}>
-            Generate customized, professional floor plans based on your plot size, facing direction, and Vedic Vastu calculations instantly.
-          </Text>
-        </RevealWrapper>
-
-        {/* Large CTA Button */}
-        <RevealWrapper delay={450} yOffset={30}>
-          <TouchableOpacity style={styles.primaryCtaBtn} activeOpacity={0.9} onPress={() => onGetStarted('login')}>
-            <Ionicons name="flash-outline" size={16} color={isDark ? '#111111' : '#FFFFFF'} style={{ marginRight: 6 }} />
-            <Text style={styles.primaryCtaText}>Get Started for Free</Text>
-          </TouchableOpacity>
-        </RevealWrapper>
-
-        {/* Trust checkmarks */}
-        <RevealWrapper delay={600} yOffset={20}>
-          <View style={styles.trustRow}>
-            <View style={styles.trustItem}>
-              <View style={styles.bulletIndicator} />
-              <Text style={styles.trustText}>Vastu Compliance</Text>
-            </View>
-            <View style={styles.trustItem}>
-              <View style={styles.bulletIndicator} />
-              <Text style={styles.trustText}>Instant PDF Export</Text>
-            </View>
-            <View style={styles.trustItem}>
-              <View style={styles.bulletIndicator} />
-              <Text style={styles.trustText}>Vedic Mathematics</Text>
-            </View>
-          </View>
-        </RevealWrapper>
+          {/* Interactive 3D Vastu house: builds itself, flattens to a blueprint on scroll */}
+          <RevealWrapper delay={200} xOffset={isWide ? 60 : 0} yOffset={isWide ? 0 : 30} tilt={8} style={styles.heroStage}>
+            <VastuHouse3D
+              brand={brandHighlight}
+              accent={activeTheme.colors.accent || '#FBBF24'}
+              isDark={isDark}
+              language={language}
+              height={isWide ? 600 : isDesktop ? 520 : 400}
+            />
+          </RevealWrapper>
+        </View>
 
         {/* Section Divider */}
         <View style={styles.divider} />
@@ -804,7 +853,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
             'Auto-Layout Planner', 
             'Calculates optimal Vastu rooms positioning based on facing angles.', 
             'grid-outline', 
-            '#3B82F6',
+            '#2F6B45',
             0
           )}
           {renderMockupThumbnail(
@@ -812,7 +861,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
             'Aya-Vyaya Calculations', 
             'Vedic formula analysis to calculate dimensional ratios of Yoni/Ayam.', 
             'calculator-outline', 
-            '#F59E0B',
+            '#C8A24A',
             1
           )}
           {renderMockupThumbnail(
@@ -820,7 +869,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
             'Automated PDF Reports', 
             'Instant structural summaries, alignment audits and blueprint exports.', 
             'document-text-outline', 
-            '#10B981',
+            '#B5643C',
             2
           )}
         </View>
@@ -842,11 +891,13 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
         {renderInputs && (
           <React.Fragment>
             <View style={styles.divider} />
-            <RevealWrapper yOffset={50}>
-              <View style={styles.inputsWrapper}>
-                {renderInputs}
-              </View>
-            </RevealWrapper>
+            <View style={{ width: '100%' }} onLayout={(e) => { inputsYRef.current = e.nativeEvent.layout.y; }}>
+              <RevealWrapper yOffset={50} tilt={6}>
+                <View style={styles.inputsWrapper}>
+                  {renderInputs}
+                </View>
+              </RevealWrapper>
+            </View>
           </React.Fragment>
         )}
 
@@ -876,7 +927,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
   );
 }
 
-const getStyles = (theme, isDark, isDesktop, brandHighlight) => {
+const getStyles = (theme, isDark, isDesktop, brandHighlight, isWide) => {
   return StyleSheet.create({
     container: {
       flex: 1,
@@ -945,26 +996,46 @@ const getStyles = (theme, isDark, isDesktop, brandHighlight) => {
       fontSize: 12.5,
       color: theme.colors.textSecondary,
     },
+    heroRow: {
+      width: '100%',
+      maxWidth: 1240,
+      flexDirection: isWide ? 'row' : 'column',
+      alignItems: 'center',
+      paddingHorizontal: isWide ? 32 : 0,
+      paddingTop: isWide ? 24 : 0,
+      gap: isWide ? 8 : 0,
+    },
+    heroCopy: {
+      width: isWide ? undefined : '100%',
+      flex: isWide ? 0.9 : undefined,
+      alignItems: isWide ? 'flex-start' : 'center',
+      zIndex: 2,
+    },
+    heroStage: {
+      flex: isWide ? 1.1 : undefined,
+      width: isWide ? undefined : '100%',
+      marginTop: isWide ? 0 : 16,
+    },
     heroTitle: {
       fontSize: 32,
       fontWeight: '700',
-      textAlign: 'center',
+      textAlign: isWide ? 'left' : 'center',
       maxWidth: 760,
       marginTop: 24,
-      paddingHorizontal: 24,
+      paddingHorizontal: isWide ? 0 : 24,
       color: theme.colors.text,
       lineHeight: 40,
       letterSpacing: -0.5,
       ...Platform.select({
-        web: { fontSize: 48, lineHeight: 56 }
+        web: { fontSize: isWide ? 50 : 44, lineHeight: isWide ? 58 : 52 }
       })
     },
     heroSubtitle: {
       fontSize: 14,
-      textAlign: 'center',
+      textAlign: isWide ? 'left' : 'center',
       maxWidth: 520,
-      marginTop: 14,
-      paddingHorizontal: 24,
+      marginTop: isWide ? 18 : 14,
+      paddingHorizontal: isWide ? 0 : 24,
       color: theme.colors.textSecondary,
       lineHeight: 22,
       ...Platform.select({
@@ -993,11 +1064,11 @@ const getStyles = (theme, isDark, isDesktop, brandHighlight) => {
     trustRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      justifyContent: 'center',
+      justifyContent: isWide ? 'flex-start' : 'center',
       alignItems: 'center',
       gap: 16,
       marginTop: 24,
-      paddingHorizontal: 24,
+      paddingHorizontal: isWide ? 0 : 24,
     },
     trustItem: {
       flexDirection: 'row',
@@ -1039,6 +1110,14 @@ const getStyles = (theme, isDark, isDesktop, brandHighlight) => {
       shadowOpacity: isDark ? 0.2 : 0.03,
       shadowRadius: 10,
       elevation: 3,
+    },
+    thumbnailObject: {
+      width: '100%',
+      height: 124,
+      borderRadius: 12,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginBottom: 14,
     },
     thumbnailIconCircle: {
       width: 44,

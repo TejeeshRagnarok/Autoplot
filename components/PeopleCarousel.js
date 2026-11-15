@@ -55,12 +55,12 @@ export default function WorkflowCarousel({ theme, language }) {
 
   // Set theme fallback colors
   const colors = theme?.colors || {
-    background: '#FAFAFA',
+    background: '#F3EDE2',
     surface: '#FFFFFF',
     text: '#111111',
     textSecondary: '#52525B',
     border: '#E4E4E7',
-    primary: '#070262'
+    primary: '#1F3D2B'
   };
 
   const getSideIdx = (direction, blockedIdx) => {
@@ -235,17 +235,17 @@ const getStyles = (isSmall, colors) => StyleSheet.create({
   tagBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(14, 165, 233, 0.1)',
+    backgroundColor: 'rgba(76, 138, 95, 0.1)',
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(14, 165, 233, 0.15)',
+    borderColor: 'rgba(76, 138, 95, 0.15)',
   },
   tagBadgeText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#0EA5E9',
+    color: '#2F6B45',
     letterSpacing: 1,
   },
   mainHeading: {
@@ -322,7 +322,7 @@ const getStyles = (isSmall, colors) => StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#0EA5E9',
+    backgroundColor: '#2F6B45',
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
@@ -367,6 +367,6 @@ const getStyles = (isSmall, colors) => StyleSheet.create({
     width: 18,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#0EA5E9',
+    backgroundColor: '#2F6B45',
   }
 });

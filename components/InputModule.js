@@ -1185,7 +1185,7 @@ const getStyles = (theme) => StyleSheet.create({
     fontWeight: '600',
   },
   premiumCalculateBtn: {
-    backgroundColor: '#070262', // Deep premium indigo
+    backgroundColor: '#1F3D2B', // Deep forest green
     borderWidth: 2,
     borderColor: '#FBBF24', // Gold border
     borderRadius: 12,
@@ -1196,7 +1196,7 @@ const getStyles = (theme) => StyleSheet.create({
     alignItems: 'center',
     marginTop: 10,
     marginBottom: 26,
-    shadowColor: '#070262',
+    shadowColor: '#1F3D2B',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.25,
     shadowRadius: 10,

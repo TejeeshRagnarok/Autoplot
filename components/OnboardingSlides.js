@@ -232,7 +232,7 @@ export default function OnboardingSlides({
             
             {/* Floating golden ruler scale */}
             <View style={styles.floatingScale}>
-              <Ionicons name="resize-outline" size={20} color="#070262" />
+              <Ionicons name="resize-outline" size={20} color="#1F3D2B" />
               <Text style={styles.scaleText}>40' × 30'</Text>
             </View>
           </View>
@@ -263,8 +263,8 @@ export default function OnboardingSlides({
               <Text style={styles.badgeText}>Yoni Matches</Text>
             </View>
             <View style={[styles.floatingBadge, { bottom: 20, left: 10, backgroundColor: theme.colors.accent }]}>
-              <Ionicons name="star" size={14} color="#070262" />
-              <Text style={[styles.badgeText, { color: '#070262' }]}>Aya Compliance</Text>
+              <Ionicons name="star" size={14} color="#1F3D2B" />
+              <Text style={[styles.badgeText, { color: '#1F3D2B' }]}>Aya Compliance</Text>
             </View>
           </View>
         );
@@ -478,7 +478,7 @@ export default function OnboardingSlides({
 
           {/* Calibrating Texts */}
           <Animated.View style={{ opacity: textFadeAnim, alignItems: 'center', marginTop: 36, gap: 8 }}>
-            <Text style={[styles.animTitle, { color: '#070262' }]}>
+            <Text style={[styles.animTitle, { color: '#1F3D2B' }]}>
               {isTe ? "వాస్తు ప్లానర్ సిద్ధమౌతోంది" : "Building Your Vastu Layout"}
             </Text>
             <Text style={[styles.animSubtitle, { color: '#6B7280' }]}>
@@ -739,7 +739,7 @@ const styles = StyleSheet.create({
   blueprintText: {
     fontSize: 8,
     fontWeight: '700',
-    color: '#070262',
+    color: '#1F3D2B',
     opacity: 0.8,
   },
   floatingScale: {
@@ -762,7 +762,7 @@ const styles = StyleSheet.create({
   scaleText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#070262',
+    color: '#1F3D2B',
   },
   mandalaOuter: {
     width: 170,
@@ -984,7 +984,7 @@ const styles = StyleSheet.create({
     width: 14,
     height: 26,
     borderWidth: 2.5,
-    borderColor: '#070262',
+    borderColor: '#1F3D2B',
     backgroundColor: '#FBBF24',
     position: 'absolute',
     bottom: 148,
@@ -998,7 +998,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 32,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
-    borderBottomColor: '#070262',
+    borderBottomColor: '#1F3D2B',
     position: 'absolute',
     bottom: 135,
     left: 40,
@@ -1013,7 +1013,7 @@ const styles = StyleSheet.create({
     width: 90,
     height: 60,
     borderWidth: 3.5,
-    borderColor: '#070262',
+    borderColor: '#1F3D2B',
     borderBottomWidth: 0,
     backgroundColor: '#F1F3F5',
     position: 'absolute',
@@ -1026,7 +1026,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderWidth: 2.5,
-    borderColor: '#070262',
+    borderColor: '#1F3D2B',
     backgroundColor: '#FFFFFF',
     borderRadius: 4,
     position: 'relative',
@@ -1037,7 +1037,7 @@ const styles = StyleSheet.create({
     right: 0,
     top: '48%',
     height: 2,
-    backgroundColor: '#070262',
+    backgroundColor: '#1F3D2B',
   },
   windowPanesV: {
     position: 'absolute',
@@ -1045,14 +1045,14 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: '48%',
     width: 2,
-    backgroundColor: '#070262',
+    backgroundColor: '#1F3D2B',
   },
   balconySlab: {
     width: 55,
     height: 6,
     backgroundColor: '#FBBF24',
     borderWidth: 2.5,
-    borderColor: '#070262',
+    borderColor: '#1F3D2B',
     position: 'absolute',
     bottom: 75,
     left: 30,
@@ -1064,7 +1064,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 2,
     borderRightWidth: 2,
     borderTopWidth: 2,
-    borderColor: '#070262',
+    borderColor: '#1F3D2B',
     position: 'absolute',
     bottom: 6,
     left: 3,
@@ -1075,7 +1075,7 @@ const styles = StyleSheet.create({
   railingBar: {
     width: 2,
     height: '100%',
-    backgroundColor: '#070262',
+    backgroundColor: '#1F3D2B',
   },
   sideSlantedRoof: {
     width: 0,
@@ -1084,7 +1084,7 @@ const styles = StyleSheet.create({
     borderRightWidth: 0,
     borderBottomWidth: 18,
     borderLeftColor: 'transparent',
-    borderBottomColor: '#070262',
+    borderBottomColor: '#1F3D2B',
     position: 'absolute',
     bottom: 75,
     right: 15,
@@ -1093,7 +1093,7 @@ const styles = StyleSheet.create({
     width: 140,
     height: 70,
     borderWidth: 3.5,
-    borderColor: '#070262',
+    borderColor: '#1F3D2B',
     borderBottomWidth: 0,
     backgroundColor: '#F9FAFB',
     position: 'absolute',
@@ -1112,7 +1112,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderWidth: 2.5,
-    borderColor: '#070262',
+    borderColor: '#1F3D2B',
     backgroundColor: '#FFFFFF',
     borderRadius: 4,
     marginBottom: 12,
@@ -1122,7 +1122,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 46,
     borderWidth: 2.5,
-    borderColor: '#070262',
+    borderColor: '#1F3D2B',
     backgroundColor: '#FBBF24',
     borderBottomWidth: 0,
     borderTopLeftRadius: 18,
@@ -1134,14 +1134,14 @@ const styles = StyleSheet.create({
   doorHandleLeft: {
     width: 2,
     height: 8,
-    backgroundColor: '#070262',
+    backgroundColor: '#1F3D2B',
     alignSelf: 'center',
     marginRight: 1,
   },
   doorHandleRight: {
     width: 2,
     height: 8,
-    backgroundColor: '#070262',
+    backgroundColor: '#1F3D2B',
     alignSelf: 'center',
     marginLeft: 1,
   },
@@ -1157,14 +1157,14 @@ const styles = StyleSheet.create({
   treeTrunk: {
     width: 4,
     height: 24,
-    backgroundColor: '#070262',
+    backgroundColor: '#1F3D2B',
   },
   treeLeaves: {
     width: 30,
     height: 30,
     borderRadius: 15,
     borderWidth: 3,
-    borderColor: '#070262',
+    borderColor: '#1F3D2B',
     backgroundColor: '#10B981',
     position: 'absolute',
     top: 0,
@@ -1172,7 +1172,7 @@ const styles = StyleSheet.create({
   houseFoundation: {
     width: 200,
     height: 5,
-    backgroundColor: '#070262',
+    backgroundColor: '#1F3D2B',
     borderRadius: 3,
     position: 'absolute',
     bottom: 0,

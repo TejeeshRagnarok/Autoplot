@@ -167,7 +167,7 @@ export default function App() {
   };
 
   const handleTabPress = (tabId) => {
-    if (tabId !== 'input' && tabId !== 'login' && !hasCalculated) {
+    if (tabId !== 'home' && tabId !== 'input' && tabId !== 'login' && !hasCalculated) {
       alert(isTe ? "దయచేసి ముందుగా ప్లాన్ లెక్కించడానికి 'Calculate & Generate' బటన్ నొక్కండి." : "Please click the 'Calculate & Generate 2D Plan' button on the input tab first.");
       return;
     }
@@ -235,30 +235,15 @@ export default function App() {
     switch (activeTab) {
       case 'home':
       case 'input':
-        if (Platform.OS === 'web') {
+        // Web: the landing page and the Input Details form are separate pages
+        if (Platform.OS === 'web' && activeTab === 'home') {
           return (
-            <LandingPage 
+            <LandingPage
               onGetStarted={(tabId = 'input') => {
                 setActiveTab(tabId);
-              }} 
+              }}
               theme={currentTheme}
               language={language}
-              scrollToInputsOnMount={activeTab === 'input'}
-              renderInputs={
-                <InputModule 
-                  language={language} 
-                  state={state} 
-                  updateState={updateState} 
-                  theme={currentTheme} 
-                  setActiveTab={setActiveTab}
-                  onCalculate={() => {
-                    setHasCalculated(true);
-                    generateOrRestoreLayout();
-                    setActiveTab('canvas');
-                  }} 
-                  hideFooter={true}
-                />
-              }
             />
           );
         } else {
@@ -372,7 +357,7 @@ export default function App() {
                   <Text style={[
                     styles.miniRoomTextLabel, 
                     { color: currentTheme.colors.text },
-                    selectedRoomId === r.id && { color: '#070262', fontWeight: '700' }
+                    selectedRoomId === r.id && { color: '#1F3D2B', fontWeight: '700' }
                   ]}>
                     {r.name}
                   </Text>

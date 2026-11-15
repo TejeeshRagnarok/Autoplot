@@ -504,7 +504,7 @@ export default function SmartLayoutSection({ theme, language }) {
   // Interpolated scan pulse background color
   const scanGlowBg = scanGlowAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: ['rgba(14, 165, 233, 0)', 'rgba(14, 165, 233, 0.08)']
+    outputRange: ['rgba(76, 138, 95, 0)', 'rgba(76, 138, 95, 0.08)']
   });
 
   // Style helpers for drawing walls and windows in CAD blueprint
@@ -580,7 +580,7 @@ export default function SmartLayoutSection({ theme, language }) {
         {/* Header copy */}
         <View style={styles.textColumn}>
           <View style={styles.tagBadge}>
-            <Ionicons name="sparkles-outline" size={12} color="#0EA5E9" style={{ marginRight: 4 }} />
+            <Ionicons name="sparkles-outline" size={12} color="#4C8A5F" style={{ marginRight: 4 }} />
             <Text style={styles.tagBadgeText}>
               {language === 'te' ? "భవిష్యత్ ఆర్కిటెక్చర్ టెక్నాలజీ" : "AI ARCHITECTURAL ENGINE"}
             </Text>
@@ -607,14 +607,14 @@ export default function SmartLayoutSection({ theme, language }) {
             <View style={styles.statusRowContainer}>
               <Animated.View style={[styles.statusItem, { opacity: statusOpacities[0], transform: [{ translateY: statusOffsets[0] }] }]}>
                 <View style={styles.statusDotActive}>
-                  <Ionicons name="checkmark-sharp" size={10} color="#06B6D4" />
+                  <Ionicons name="checkmark-sharp" size={10} color="#C8A24A" />
                 </View>
                 <Text style={styles.statusText}>{language === 'te' ? "ప్లాట్ కొలతలు కనుగొనబడ్డాయి ✓" : "Plot dimensions detected ✓"}</Text>
               </Animated.View>
 
               <Animated.View style={[styles.statusItem, { opacity: statusOpacities[1], transform: [{ translateY: statusOffsets[1] }] }]}>
                 <View style={styles.statusDotActive}>
-                  <Ionicons name="checkmark-sharp" size={10} color="#06B6D4" />
+                  <Ionicons name="checkmark-sharp" size={10} color="#C8A24A" />
                 </View>
                 <Text style={styles.statusText}>
                   {language === 'te' ? `దిశ గుర్తించబడింది (${currentFacing}) ✓` : `Direction detected (${currentFacing}) ✓`}
@@ -623,14 +623,14 @@ export default function SmartLayoutSection({ theme, language }) {
 
               <Animated.View style={[styles.statusItem, { opacity: statusOpacities[2], transform: [{ translateY: statusOffsets[2] }] }]}>
                 <View style={styles.statusDotActive}>
-                  <Ionicons name="checkmark-sharp" size={10} color="#06B6D4" />
+                  <Ionicons name="checkmark-sharp" size={10} color="#C8A24A" />
                 </View>
                 <Text style={styles.statusText}>{language === 'te' ? "స్థలం విశ్లేషించబడింది ✓" : "Space analyzed ✓"}</Text>
               </Animated.View>
 
               <Animated.View style={[styles.statusItem, { opacity: statusOpacities[3], transform: [{ translateY: statusOffsets[3] }] }]}>
                 <View style={styles.statusDotActive}>
-                  <Ionicons name="checkmark-sharp" size={10} color="#06B6D4" />
+                  <Ionicons name="checkmark-sharp" size={10} color="#C8A24A" />
                 </View>
                 <Text style={styles.statusText}>{language === 'te' ? "గది అవసరాలు ప్రాసెస్ చేయబడ్డాయి ✓" : "Room requirements processed ✓"}</Text>
               </Animated.View>
@@ -648,7 +648,7 @@ export default function SmartLayoutSection({ theme, language }) {
               </View>
               <View style={styles.liveMetaCard}>
                 <Text style={styles.metaLabel}>OPTIMIZATION</Text>
-                <Text style={[styles.metaValue, { color: '#06B6D4' }]}>VASTU VEDIC</Text>
+                <Text style={[styles.metaValue, { color: '#C8A24A' }]}>VASTU VEDIC</Text>
               </View>
             </View>
           </View>
@@ -727,7 +727,7 @@ export default function SmartLayoutSection({ theme, language }) {
               <View style={[styles.vastuGridCell, { left: '33.3%', top: 0 }]}><Text style={styles.vastuCellText}>N</Text></View>
               <View style={[styles.vastuGridCell, { left: '66.6%', top: 0 }]}><Text style={styles.vastuCellText}>NE</Text></View>
               <View style={[styles.vastuGridCell, { left: 0, top: '33.3%' }]}><Text style={styles.vastuCellText}>W</Text></View>
-              <View style={[styles.vastuGridCell, { left: '33.3%', top: '33.3%' }]}><Text style={[styles.vastuCellText, { color: '#0EA5E9' }]}>C</Text></View>
+              <View style={[styles.vastuGridCell, { left: '33.3%', top: '33.3%' }]}><Text style={[styles.vastuCellText, { color: '#4C8A5F' }]}>C</Text></View>
               <View style={[styles.vastuGridCell, { left: '66.6%', top: '33.3%' }]}><Text style={styles.vastuCellText}>E</Text></View>
               <View style={[styles.vastuGridCell, { left: 0, top: '66.6%' }]}><Text style={styles.vastuCellText}>SW</Text></View>
               <View style={[styles.vastuGridCell, { left: '33.3%', top: '66.6%' }]}><Text style={styles.vastuCellText}>S</Text></View>
@@ -759,7 +759,7 @@ export default function SmartLayoutSection({ theme, language }) {
             {variantData[variant].rooms.map((room, idx) => {
               // Color palettes based on Vastu zones for visual richness
               const colors = {
-                bed: { bg: 'rgba(14, 165, 233, 0.12)', border: '#0EA5E9', text: '#38BDF8' },       // Cyan (SW - Air)
+                bed: { bg: 'rgba(76, 138, 95, 0.12)', border: '#4C8A5F', text: '#D9BC74' },       // Sage (SW - Air)
                 kitchen: { bg: 'rgba(239, 68, 68, 0.12)', border: '#EF4444', text: '#F87171' },   // Red (SE - Fire)
                 bath: { bg: 'rgba(245, 158, 11, 0.12)', border: '#F59E0B', text: '#FBBF24' },     // Amber (NW - Wind)
                 living: { bg: 'rgba(99, 102, 241, 0.12)', border: '#6366F1', text: '#818CF8' },   // Indigo (Center)
@@ -837,12 +837,12 @@ export default function SmartLayoutSection({ theme, language }) {
               }
             ]}>
               <View style={styles.completeIconCircle}>
-                <Ionicons name="checkmark-circle" size={24} color="#06B6D4" />
+                <Ionicons name="checkmark-circle" size={24} color="#C8A24A" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.completeStatusTitle}>Optimal Layout Found ✓</Text>
                 <Text style={styles.completeStatusDesc}>
-                  Space Efficiency: <Text style={{ color: '#06B6D4', fontWeight: '800' }}>{currentEfficiency}</Text> | Vastu Compliant
+                  Space Efficiency: <Text style={{ color: '#C8A24A', fontWeight: '800' }}>{currentEfficiency}</Text> | Vastu Compliant
                 </Text>
               </View>
             </Animated.View>
@@ -882,18 +882,18 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
   tagBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(14, 165, 233, 0.1)',
+    backgroundColor: 'rgba(76, 138, 95, 0.1)',
     alignSelf: 'flex-start',
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(14, 165, 233, 0.15)',
+    borderColor: 'rgba(76, 138, 95, 0.15)',
   },
   tagBadgeText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#0EA5E9',
+    color: '#4C8A5F',
     letterSpacing: 1,
   },
   mainHeading: {
@@ -913,8 +913,8 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
     fontWeight: '400',
   },
   statusBox: {
-    backgroundColor: '#0F172A',
-    borderColor: '#1E293B',
+    backgroundColor: '#12261A',
+    borderColor: '#24402D',
     borderWidth: 1,
     borderRadius: 14,
     padding: 16,
@@ -926,7 +926,7 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
   },
   statusBoxTitle: {
     fontSize: 11.5,
-    color: '#64748B',
+    color: '#8A9A86',
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.8,
@@ -943,13 +943,13 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: 'rgba(6, 182, 212, 0.15)',
+    backgroundColor: 'rgba(200, 162, 74, 0.15)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   statusText: {
     fontSize: 13,
-    color: '#E2E8F0',
+    color: '#EDE6D6',
     fontWeight: '500',
   },
   liveBadgeRow: {
@@ -958,28 +958,28 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
     gap: 8,
     marginTop: 4,
     borderTopWidth: 1,
-    borderTopColor: '#1E293B',
+    borderTopColor: '#24402D',
     paddingTop: 12,
   },
   liveMetaCard: {
     flex: 1,
     alignItems: 'flex-start',
-    backgroundColor: '#070C18',
+    backgroundColor: '#0D1E14',
     paddingVertical: 6,
     paddingHorizontal: 8,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#1E293B',
+    borderColor: '#24402D',
   },
   metaLabel: {
     fontSize: 8,
-    color: '#64748B',
+    color: '#8A9A86',
     fontWeight: '800',
     marginBottom: 2,
   },
   metaValue: {
     fontSize: 10,
-    color: '#E2E8F0',
+    color: '#EDE6D6',
     fontWeight: '700',
   },
   rightAnimationColumn: {
@@ -991,8 +991,8 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
   cadConsoleWrapper: {
     width: CANVAS_WIDTH,
     height: CANVAS_HEIGHT,
-    backgroundColor: '#070B14',
-    borderColor: '#1E293B',
+    backgroundColor: '#0B1A11',
+    borderColor: '#24402D',
     borderWidth: 1.5,
     borderRadius: 18,
     position: 'relative',
@@ -1016,14 +1016,14 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
     top: 0,
     bottom: 0,
     width: 0.75,
-    backgroundColor: '#334155',
+    backgroundColor: '#3A5A44',
   },
   gridLineH: {
     position: 'absolute',
     left: 0,
     right: 0,
     height: 0.75,
-    backgroundColor: '#334155',
+    backgroundColor: '#3A5A44',
   },
   compassContainer: {
     position: 'absolute',
@@ -1033,11 +1033,11 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
     height: 38,
     borderRadius: 19,
     borderWidth: 0.8,
-    borderColor: '#38BDF8',
+    borderColor: '#D9BC74',
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 10,
-    backgroundColor: 'rgba(7, 11, 20, 0.6)',
+    backgroundColor: 'rgba(11, 26, 17, 0.6)',
   },
   compassNeedleWrap: {
     width: '100%',
@@ -1055,7 +1055,7 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
   needleSouth: {
     width: 2.5,
     height: 11,
-    backgroundColor: '#94A3B8',
+    backgroundColor: '#A9B8A4',
     borderBottomLeftRadius: 1,
     borderBottomRightRadius: 1,
   },
@@ -1064,7 +1064,7 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
     top: -1,
     fontSize: 7.5,
     fontWeight: '900',
-    color: '#38BDF8',
+    color: '#D9BC74',
   },
   compassLabelS: { top: undefined, bottom: -1 },
   compassLabelE: { top: undefined, left: undefined, right: 1 },
@@ -1072,17 +1072,17 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
   plotBoundaryBox: {
     position: 'absolute',
     borderWidth: 1.2,
-    borderColor: '#38BDF8',
+    borderColor: '#D9BC74',
     borderStyle: 'dashed',
     borderRadius: 2,
-    backgroundColor: 'rgba(14, 165, 233, 0.02)',
+    backgroundColor: 'rgba(76, 138, 95, 0.02)',
   },
   dimLineHorizontal: {
     position: 'absolute',
     left: 0,
     right: 0,
     height: 1,
-    backgroundColor: '#38BDF8',
+    backgroundColor: '#D9BC74',
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -1090,13 +1090,13 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
   dimTick: {
     width: 1,
     height: 6,
-    backgroundColor: '#38BDF8',
+    backgroundColor: '#D9BC74',
   },
   dimText: {
     fontSize: 8.5,
     fontWeight: '800',
-    color: '#38BDF8',
-    backgroundColor: '#070B14',
+    color: '#D9BC74',
+    backgroundColor: '#0B1A11',
     paddingHorizontal: 6,
     top: -2.5,
   },
@@ -1105,20 +1105,20 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
     top: 0,
     bottom: 0,
     width: 1,
-    backgroundColor: '#38BDF8',
+    backgroundColor: '#D9BC74',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   dimTickV: {
     width: 6,
     height: 1,
-    backgroundColor: '#38BDF8',
+    backgroundColor: '#D9BC74',
   },
   dimTextV: {
     fontSize: 8.5,
     fontWeight: '800',
-    color: '#38BDF8',
-    backgroundColor: '#070B14',
+    color: '#D9BC74',
+    backgroundColor: '#0B1A11',
     paddingVertical: 4,
     transform: [{ rotate: '90deg' }],
   },
@@ -1145,7 +1145,7 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
   },
   roomDimText: {
     fontSize: 7.5,
-    color: '#64748B',
+    color: '#8A9A86',
     fontWeight: '600',
     marginTop: 2,
   },
@@ -1162,13 +1162,13 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
     position: 'absolute',
     left: 0,
     height: 1.5,
-    backgroundColor: '#06B6D4',
+    backgroundColor: '#C8A24A',
     zIndex: 5,
   },
   laserBarGlow: {
     width: '100%',
     height: 12,
-    backgroundColor: 'rgba(6, 182, 212, 0.15)',
+    backgroundColor: 'rgba(200, 162, 74, 0.15)',
     top: -6,
   },
   wallsContainer: {
@@ -1181,20 +1181,20 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
   outerWallBorder: {
     position: 'absolute',
     borderWidth: 2,
-    borderColor: '#94A3B8',
+    borderColor: '#A9B8A4',
     borderRadius: 2,
   },
   windowSlot: {
     position: 'absolute',
-    backgroundColor: '#070B14',
-    borderColor: '#94A3B8',
+    backgroundColor: '#0B1A11',
+    borderColor: '#A9B8A4',
     borderWidth: 0.8,
     borderStyle: 'dashed',
   },
   windowSlotHorizontal: {
     position: 'absolute',
-    backgroundColor: '#070B14',
-    borderColor: '#94A3B8',
+    backgroundColor: '#0B1A11',
+    borderColor: '#A9B8A4',
     borderWidth: 0.8,
     borderStyle: 'dashed',
   },
@@ -1206,7 +1206,7 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
     width: '100%',
     height: '100%',
     borderStyle: 'dashed',
-    borderColor: '#94A3B8',
+    borderColor: '#A9B8A4',
   },
   doorLeaf: {
     position: 'absolute',
@@ -1214,15 +1214,15 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
     top: 0,
     width: 1,
     height: '100%',
-    backgroundColor: '#94A3B8',
+    backgroundColor: '#A9B8A4',
   },
   completeBanner: {
     position: 'absolute',
     bottom: 12,
     left: 12,
     right: 12,
-    backgroundColor: 'rgba(15, 23, 42, 0.95)',
-    borderColor: '#06B6D4',
+    backgroundColor: 'rgba(18, 38, 26, 0.95)',
+    borderColor: '#C8A24A',
     borderWidth: 1,
     borderRadius: 12,
     paddingVertical: 10,
@@ -1240,18 +1240,18 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(6, 182, 212, 0.1)',
+    backgroundColor: 'rgba(200, 162, 74, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   completeStatusTitle: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: '#F5EFE3',
   },
   completeStatusDesc: {
     fontSize: 10,
-    color: '#94A3B8',
+    color: '#A9B8A4',
     fontWeight: '500',
     marginTop: 1,
   },
@@ -1332,9 +1332,9 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
     height: 44,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: 'rgba(6, 182, 212, 0.65)',
+    borderColor: 'rgba(200, 162, 74, 0.65)',
     borderStyle: 'dashed',
-    backgroundColor: 'rgba(6, 182, 212, 0.03)',
+    backgroundColor: 'rgba(200, 162, 74, 0.03)',
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 3,
@@ -1342,9 +1342,9 @@ const getStyles = (isDesktop, theme) => StyleSheet.create({
   radarLabelText: {
     fontSize: 6.5,
     fontWeight: '800',
-    color: '#06B6D4',
+    color: '#C8A24A',
     textAlign: 'center',
-    backgroundColor: '#070B14',
+    backgroundColor: '#0B1A11',
     paddingHorizontal: 2,
     borderRadius: 2,
   }

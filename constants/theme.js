@@ -1,15 +1,15 @@
 export const lightTheme = {
   colors: {
-    background: "#F8F9FA",
-    surface: "#FFFFFF",
-    primary: "#070262", // Deep Indigo Navy
-    primaryDark: "#0F0785",
-    primaryLight: "#EEF2F6",
-    accent: "#FBBF24", // Gold
-    text: "#1F2937",
-    textSecondary: "#6B7280",
-    border: "#E5E7EB",
-    divider: "#F3F4F6",
+    background: "#F3EDE2", // Warm beige
+    surface: "#FBF8F2", // Cream card
+    primary: "#1F3D2B", // Deep forest green
+    primaryDark: "#142A1D",
+    primaryLight: "#E4EBDF", // Pale sage
+    accent: "#C8A24A", // Muted brass
+    text: "#1E2A22",
+    textSecondary: "#5F6A5E",
+    border: "#E2D7C3",
+    divider: "#EAE2D3",
     success: "#10B981",
     warning: "#F59E0B",
     danger: "#EF4444",
@@ -35,11 +35,11 @@ export const lightTheme = {
     badge: 100,
   },
   typography: {
-    h1: { fontSize: 24, fontWeight: "700", color: "#1F2937", fontFamily: "System" },
-    h2: { fontSize: 20, fontWeight: "600", color: "#1F2937", fontFamily: "System" },
-    h3: { fontSize: 16, fontWeight: "600", color: "#1F2937", fontFamily: "System" },
-    body: { fontSize: 14, fontWeight: "500", color: "#1F2937", fontFamily: "System" },
-    caption: { fontSize: 12, fontWeight: "400", color: "#6B7280", fontFamily: "System" },
+    h1: { fontSize: 24, fontWeight: "700", color: "#1E2A22", fontFamily: "System" },
+    h2: { fontSize: 20, fontWeight: "600", color: "#1E2A22", fontFamily: "System" },
+    h3: { fontSize: 16, fontWeight: "600", color: "#1E2A22", fontFamily: "System" },
+    body: { fontSize: 14, fontWeight: "500", color: "#1E2A22", fontFamily: "System" },
+    caption: { fontSize: 12, fontWeight: "400", color: "#5F6A5E", fontFamily: "System" },
   },
   elevation: {
     soft: {

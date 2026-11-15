@@ -37,21 +37,21 @@ export default function VastuHeader({
     const isCrimson = activeTheme === 'crimson';
     
     // Theme-specific colors for the new Poppins/Geist style navbar
-    const navBgColor = isDark ? '#121212' : (isCrimson ? '#FFF1F2' : '#FFFFFF');
-    const navBorderColor = isDark ? '#27272A' : (isCrimson ? '#FFE4E6' : '#E4E4E7');
+    const navBgColor = isDark ? '#121212' : (isCrimson ? '#FFF1F2' : '#F7F2E8');
+    const navBorderColor = isDark ? '#27272A' : (isCrimson ? '#FFE4E6' : '#E2D7C3');
     
     // Capsule navigation bar background
-    const capsuleBg = isDark ? '#1F1F1F' : (isCrimson ? '#F4EAEA' : '#F4F4F5');
-    const capsuleBorder = isDark ? '#2D2D2D' : (isCrimson ? '#EAD6D6' : '#E4E4E7');
+    const capsuleBg = isDark ? '#1F1F1F' : (isCrimson ? '#F4EAEA' : '#ECE3D3');
+    const capsuleBorder = isDark ? '#2D2D2D' : (isCrimson ? '#EAD6D6' : '#DDD0B8');
     
     // Active navigation button colors
-    const activeItemBg = isDark ? '#121212' : (isCrimson ? '#FFFFFF' : '#FFFFFF');
-    const activeItemBorder = isDark ? '#2D2D2D' : (isCrimson ? '#EAD6D6' : '#E4E4E7');
-    const activeTextColor = isDark ? '#FBBF24' : (isCrimson ? '#990000' : '#18181B');
-    const inactiveTextColor = isDark ? '#A1A1AA' : '#71717A';
+    const activeItemBg = isDark ? '#121212' : (isCrimson ? '#FFFFFF' : '#FBF8F2');
+    const activeItemBorder = isDark ? '#2D2D2D' : (isCrimson ? '#EAD6D6' : '#DDD0B8');
+    const activeTextColor = isDark ? '#FBBF24' : (isCrimson ? '#990000' : '#1F3D2B');
+    const inactiveTextColor = isDark ? '#A1A1AA' : '#6E6A5C';
 
     // Primary CTA button colors
-    const getStartedBg = isDark ? '#FFFFFF' : (isCrimson ? '#990000' : '#18181B');
+    const getStartedBg = isDark ? '#FFFFFF' : (isCrimson ? '#990000' : '#1F3D2B');
     const getStartedTextColor = isDark ? '#111111' : '#FFFFFF';
 
     return (
@@ -59,11 +59,11 @@ export default function VastuHeader({
         <View style={styles.webHeaderContainer}>
           
           {/* Logo Section */}
-          <TouchableOpacity style={styles.logoSection} activeOpacity={0.8} onPress={() => typeof setActiveTab === 'function' && setActiveTab('input')}>
+          <TouchableOpacity style={styles.logoSection} activeOpacity={0.8} onPress={() => typeof setActiveTab === 'function' && setActiveTab('home')}>
             <View style={{ marginRight: 10, marginTop: 2 }}>
               <VastuLogo size={32} />
             </View>
-            <Text style={[styles.logoText, { color: isDark ? '#FFFFFF' : '#111111' }]}>Vastu Sarvaswam</Text>
+            <Text style={[styles.logoText, { color: isDark ? '#FFFFFF' : '#1F3D2B' }]}>Vastu Sarvaswam</Text>
           </TouchableOpacity>
 
           {/* Center Capsule Navigation Links (Desktop viewports only) */}
@@ -119,7 +119,7 @@ export default function VastuHeader({
               }}
               activeOpacity={0.8}
             >
-              <Ionicons name="color-filter-outline" size={18} color={isDark ? '#FFFFFF' : '#111111'} />
+              <Ionicons name="color-filter-outline" size={18} color={isDark ? '#FFFFFF' : '#1F3D2B'} />
             </TouchableOpacity>
 
             {/* Language cycling */}
@@ -128,7 +128,7 @@ export default function VastuHeader({
               onPress={() => setLanguage(language === 'en' ? 'te' : 'en')}
               activeOpacity={0.8}
             >
-              <Text style={[styles.webLangText, { color: isDark ? '#FFFFFF' : '#111111' }]}>{language === 'en' ? 'తెలుగు' : 'EN'}</Text>
+              <Text style={[styles.webLangText, { color: isDark ? '#FFFFFF' : '#1F3D2B' }]}>{language === 'en' ? 'తెలుగు' : 'EN'}</Text>
             </TouchableOpacity>
 
             {/* Premium CTA Button */}
