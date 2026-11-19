@@ -387,11 +387,19 @@ export function setWallLength(layout, wallId, length, anchor = 'start') {
  * solver (rooms follow, constraints apply). A free-standing wall translates;
  * while it is joined to other walls and diagonals are off, an axis-aligned wall
  * only moves perpendicular to itself so its neighbours stay straight.
+ * A piece made by Cut Wall (`isCutSegment`) simply translates by the delta.
  */
 export function moveWallBody(layout, wallId, dx, dy, { allowDiagonal = false } = {}) {
   const wall = (layout.walls || []).find((w) => w.id === wallId);
   if (!wall) return { layout, reason: 'Wall not found.', clamped: false };
   if (wall.isLocked) return { layout, reason: 'This wall is locked.', clamped: true };
+  if (wall.isCutSegment) {
+    // A piece made by Cut Wall moves on its own: no joined wall follows and no
+    // room is resized, so the other piece (and everything else) stays put.
+    const moved = { ...wall, x1: round4(wall.x1 + dx), y1: round4(wall.y1 + dy), x2: round4(wall.x2 + dx), y2: round4(wall.y2 + dy) };
+    const walls = layout.walls.map((w) => (w.id === wallId ? moved : w));
+    return { layout: reattachOpenings(layout, { ...layout, walls }), reason: null, clamped: false };
+  }
   const orient = getWallOrientation(wall, 0.02);
   if (orient !== 'diagonal') {
     const res = moveWallBoundary(layout, wallId, orient === 'vertical' ? dx : dy);
@@ -575,6 +583,113 @@ export function splitWall(layout, wallId, point) {
     layout: { ...layout, walls: nextWalls, doors: rehome(layout.doors), windows: rehome(layout.windows) },
     segments,
     reason: null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Cut Wall
+// ---------------------------------------------------------------------------
+
+/**
+ * Where a cut of `wallId` lands for a pointer at `click`.
+ *
+ * The cut is measured along the wall's centreline, `s` feet from its start.
+ * With `distance` set, the cut sits that far from the wall end nearest the
+ * pointer (numeric entry). Otherwise the projected pointer snaps to the
+ * midpoint or a wall meeting this one (within `tolerance` ft), else to the
+ * grid `step` along the wall.
+ *
+ * Returns { wall, point, s, length, kind, reason }. `reason` is set when the
+ * cut is not allowed (too close to an end, or through a door / window).
+ */
+export function resolveWallCut(layout, wallId, click, { distance = null, step = 0, tolerance = 0 } = {}) {
+  const wall = (layout.walls || []).find((w) => w.id === wallId);
+  if (!wall) return { wall: null, point: null, s: 0, length: 0, kind: null, reason: 'Click a wall to cut.' };
+  const length = wallLen(wall);
+  const ux = length > 0 ? (wall.x2 - wall.x1) / length : 0;
+  const uy = length > 0 ? (wall.y2 - wall.y1) / length : 0;
+  const along = (p) => (p.x - wall.x1) * ux + (p.y - wall.y1) * uy;
+  const raw = Math.max(0, Math.min(length, along(click)));
+
+  let s = raw;
+  let kind = 'free';
+  if (distance !== null && distance !== undefined && Number.isFinite(Number(distance))) {
+    const d = Number(distance);
+    s = raw <= length / 2 ? d : length - d;
+    kind = 'distance';
+  } else {
+    const candidates = [{ s: length / 2, kind: 'midpoint' }];
+    const reach = (Number(wall.thickness) || 0) / 2 + CONNECT_TOL;
+    for (const w of layout.walls || []) {
+      if (w.id === wall.id) continue;
+      for (const p of [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]) {
+        const a = along(p);
+        const off = Math.abs((p.x - wall.x1) * -uy + (p.y - wall.y1) * ux);
+        if (off <= reach && a > MIN_WALL_LENGTH && a < length - MIN_WALL_LENGTH) candidates.push({ s: a, kind: 'junction' });
+      }
+    }
+    const best = candidates
+      .map((c) => ({ ...c, d: Math.abs(c.s - raw) }))
+      .filter((c) => c.d <= tolerance)
+      .sort((a, b) => a.d - b.d)[0];
+    if (best) { s = best.s; kind = best.kind; }
+    else if (step > 0) { s = Math.round(raw / step) * step; kind = 'grid'; }
+  }
+  s = round4(s);
+  const point = { x: round4(wall.x1 + ux * s), y: round4(wall.y1 + uy * s) };
+  const out = { wall, point, s, length, kind, reason: null };
+
+  if (wall.isLocked) return { ...out, reason: 'This wall is locked.' };
+  if (s < MIN_WALL_LENGTH - 1e-9 || length - s < MIN_WALL_LENGTH - 1e-9) {
+    return { ...out, reason: `Both pieces must be at least ${MIN_WALL_LENGTH * 12}" long. Cut further from the end.` };
+  }
+  for (const o of [...(layout.doors || []), ...(layout.windows || [])]) {
+    const host = getOpeningHost(o, [wall], 0.05);
+    if (!host) continue;
+    const c = host.t * length;
+    const half = (Number(o.width) || 0) / 2;
+    if (s > c - half + 1e-6 && s < c + half - 1e-6) {
+      const what = (layout.doors || []).includes(o) ? 'door' : 'window';
+      return { ...out, reason: `The cut would go through a ${what}. Cut beside it, or move the ${what} first.` };
+    }
+  }
+  return out;
+}
+
+/**
+ * Cut a wall into two independent walls at the point resolveWallCut picks.
+ *
+ * Both pieces keep every property of the original (thickness, type, colour,
+ * lock, any other stored fields) and get new, unique ids. They share the cut
+ * point exactly, so there is no gap or overlap. Each is marked `isCutSegment`,
+ * which only changes how the piece itself drags: it translates on its own
+ * instead of pulling the walls joined to it or resizing rooms (see
+ * moveWallBody). Nothing links the two pieces afterwards.
+ *
+ * Doors and windows stay where they are and are re-hosted on the piece they
+ * sit on; none is duplicated.
+ *
+ * @returns {{ layout, segments: [object, object] | null, created, reason, cut }}
+ */
+export function cutWall(layout, wallId, click, options = {}) {
+  const cut = resolveWallCut(layout, wallId, click, options);
+  if (cut.reason) return { layout, segments: null, created: [], reason: cut.reason, cut };
+  const { wall, point } = cut;
+  const first = { ...wall, id: generateUniqueId('wall'), x2: point.x, y2: point.y, isCutSegment: true };
+  const second = { ...wall, id: generateUniqueId('wall'), x1: point.x, y1: point.y, isCutSegment: true };
+  const segments = [first, second];
+  const walls = (layout.walls || []).flatMap((w) => (w.id === wall.id ? segments : [w]));
+  const rehome = (list) => (list || []).map((o) => {
+    const host = getOpeningHost(o, [wall]);
+    if (!host) return o;
+    return { ...o, wallId: host.t * cut.length <= cut.s ? first.id : second.id };
+  });
+  return {
+    layout: { ...layout, walls, doors: rehome(layout.doors), windows: rehome(layout.windows) },
+    segments,
+    created: segments.map((w) => ({ type: 'wall', id: w.id })),
+    reason: null,
+    cut,
   };
 }
 

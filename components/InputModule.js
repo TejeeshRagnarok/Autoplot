@@ -334,7 +334,7 @@ export default function InputModule({ language, state, updateState, theme: propT
       <View style={[styles.blueprintCard, theme.elevation.soft]}>
         <View style={styles.cardHeaderRow}>
           <Ionicons name="person-outline" size={20} color={theme.colors.accent} />
-          <View>
+          <View style={styles.cardHeaderText}>
             <Text style={styles.cardTitle}>{t.ownerHeader}</Text>
             <Text style={styles.cardDesc}>{t.ownerDesc}</Text>
           </View>
@@ -355,7 +355,7 @@ export default function InputModule({ language, state, updateState, theme: propT
         </View>
 
         <View style={styles.formRow}>
-          <View style={[styles.formGroup, { flex: 1 }]}>
+          <View style={[styles.formGroup, styles.formCol]}>
             <Text style={styles.fieldLabel}>{t.dobLabel}</Text>
             <View style={styles.premiumInputGroup}>
               <View style={styles.premiumIconBadge}>
@@ -370,7 +370,7 @@ export default function InputModule({ language, state, updateState, theme: propT
             </View>
           </View>
 
-          <View style={[styles.formGroup, { flex: 1 }]}>
+          <View style={[styles.formGroup, styles.formCol]}>
             <Text style={styles.fieldLabel}>{t.rashiLabel}</Text>
             <View style={[styles.premiumInputGroup, styles.disabledField]}>
               <View style={styles.premiumIconBadge}>
@@ -393,7 +393,7 @@ export default function InputModule({ language, state, updateState, theme: propT
           >
             <View style={styles.selectLeft}>
               <Ionicons name="star-outline" size={15} color={theme.colors.textSecondary} />
-              <Text style={styles.selectValText}>{state.nakshatra}</Text>
+              <Text style={styles.selectValText} numberOfLines={1}>{state.nakshatra}</Text>
             </View>
             <Ionicons name="chevron-down-outline" size={14} color={theme.colors.textSecondary} />
           </TouchableOpacity>
@@ -404,14 +404,14 @@ export default function InputModule({ language, state, updateState, theme: propT
       <View style={[styles.blueprintCard, theme.elevation.soft]}>
         <View style={styles.cardHeaderRow}>
           <Ionicons name="business-outline" size={20} color={theme.colors.accent} />
-          <View>
+          <View style={styles.cardHeaderText}>
             <Text style={styles.cardTitle}>{t.siteHeader}</Text>
             <Text style={styles.cardDesc}>{t.siteDesc}</Text>
           </View>
         </View>
 
         <View style={styles.formRow}>
-          <View style={[styles.formGroup, { flex: 1 }]}>
+          <View style={[styles.formGroup, styles.formCol]}>
             <Text style={styles.fieldLabel}>{t.siteLength}</Text>
             <View style={styles.premiumInputGroup}>
               <View style={styles.premiumIconBadge}>
@@ -420,7 +420,7 @@ export default function InputModule({ language, state, updateState, theme: propT
               <TextInput style={styles.premiumField} keyboardType="numeric" value={state.siteLength} onChangeText={(val) => updateState('siteLength', val)} />
             </View>
           </View>
-          <View style={[styles.formGroup, { flex: 1 }]}>
+          <View style={[styles.formGroup, styles.formCol]}>
             <Text style={styles.fieldLabel}>{t.siteWidth}</Text>
             <View style={styles.premiumInputGroup}>
               <View style={styles.premiumIconBadge}>
@@ -432,22 +432,22 @@ export default function InputModule({ language, state, updateState, theme: propT
         </View>
 
         <View style={styles.formRow}>
-          <View style={[styles.formGroup, { flex: 1 }]}>
+          <View style={[styles.formGroup, styles.formCol]}>
             <Text style={styles.fieldLabel}>{t.siteFacing}</Text>
             <TouchableOpacity style={styles.premiumSelect} onPress={() => openPicker('siteFacing', t.siteFacing, FACING_OPTIONS)}>
               <View style={styles.selectLeft}>
                 <Ionicons name="compass-outline" size={15} color={theme.colors.textSecondary} />
-                <Text style={styles.selectValText}>{state.siteFacing}</Text>
+                <Text style={styles.selectValText} numberOfLines={1}>{state.siteFacing}</Text>
               </View>
               <Ionicons name="chevron-down-outline" size={14} color={theme.colors.textSecondary} />
             </TouchableOpacity>
           </View>
-          <View style={[styles.formGroup, { flex: 1 }]}>
+          <View style={[styles.formGroup, styles.formCol]}>
             <Text style={styles.fieldLabel}>{t.roadDirection}</Text>
             <TouchableOpacity style={styles.premiumSelect} onPress={() => openPicker('roadDirection', t.roadDirection, ROAD_OPTIONS)}>
               <View style={styles.selectLeft}>
                 <Ionicons name="navigate-outline" size={15} color={theme.colors.textSecondary} />
-                <Text style={styles.selectValText}>{state.roadDirection}</Text>
+                <Text style={styles.selectValText} numberOfLines={1}>{state.roadDirection}</Text>
               </View>
               <Ionicons name="chevron-down-outline" size={14} color={theme.colors.textSecondary} />
             </TouchableOpacity>
@@ -459,7 +459,7 @@ export default function InputModule({ language, state, updateState, theme: propT
           <TouchableOpacity style={styles.premiumSelect} onPress={() => openPicker('mainDoorDirection', t.mainDoor, DIRECTION_OPTIONS)}>
             <View style={styles.selectLeft}>
               <Ionicons name="log-in-outline" size={15} color={theme.colors.textSecondary} />
-              <Text style={styles.selectValText}>{state.mainDoorDirection}</Text>
+              <Text style={styles.selectValText} numberOfLines={1}>{state.mainDoorDirection}</Text>
             </View>
             <Ionicons name="chevron-down-outline" size={14} color={theme.colors.textSecondary} />
           </TouchableOpacity>
@@ -472,38 +472,50 @@ export default function InputModule({ language, state, updateState, theme: propT
       <View style={[styles.blueprintCard, theme.elevation.soft]}>
         <View style={styles.cardHeaderRow}>
           <Ionicons name="git-commit-outline" size={20} color={theme.colors.accent} />
-          <View>
+          <View style={styles.cardHeaderText}>
             <Text style={styles.cardTitle}>{t.openSpaceHeader}</Text>
             <Text style={styles.cardDesc}>{t.openSpaceDesc}</Text>
           </View>
         </View>
 
         <View style={styles.formRow}>
-          <View style={[styles.formGroup, { flex: 1 }]}>
+          <View style={[styles.formGroup, styles.formCol]}>
             <Text style={styles.fieldLabel}>{t.eastOpen}</Text>
             <View style={styles.premiumInputGroup}>
-              <TextInput style={[styles.premiumField, { paddingLeft: 12 }]} keyboardType="numeric" value={state.eastOpen} onChangeText={(val) => updateState('eastOpen', val)} />
+              <View style={styles.premiumIconBadge}>
+                <Ionicons name="arrow-forward-outline" size={15} color={theme.colors.textSecondary} />
+              </View>
+              <TextInput style={styles.premiumField} keyboardType="numeric" value={state.eastOpen} onChangeText={(val) => updateState('eastOpen', val)} />
             </View>
           </View>
-          <View style={[styles.formGroup, { flex: 1 }]}>
+          <View style={[styles.formGroup, styles.formCol]}>
             <Text style={styles.fieldLabel}>{t.westOpen}</Text>
             <View style={styles.premiumInputGroup}>
-              <TextInput style={[styles.premiumField, { paddingLeft: 12 }]} keyboardType="numeric" value={state.westOpen} onChangeText={(val) => updateState('westOpen', val)} />
+              <View style={styles.premiumIconBadge}>
+                <Ionicons name="arrow-back-outline" size={15} color={theme.colors.textSecondary} />
+              </View>
+              <TextInput style={styles.premiumField} keyboardType="numeric" value={state.westOpen} onChangeText={(val) => updateState('westOpen', val)} />
             </View>
           </View>
         </View>
 
         <View style={styles.formRow}>
-          <View style={[styles.formGroup, { flex: 1 }]}>
+          <View style={[styles.formGroup, styles.formCol]}>
             <Text style={styles.fieldLabel}>{t.northOpen}</Text>
             <View style={styles.premiumInputGroup}>
-              <TextInput style={[styles.premiumField, { paddingLeft: 12 }]} keyboardType="numeric" value={state.northOpen} onChangeText={(val) => updateState('northOpen', val)} />
+              <View style={styles.premiumIconBadge}>
+                <Ionicons name="arrow-up-outline" size={15} color={theme.colors.textSecondary} />
+              </View>
+              <TextInput style={styles.premiumField} keyboardType="numeric" value={state.northOpen} onChangeText={(val) => updateState('northOpen', val)} />
             </View>
           </View>
-          <View style={[styles.formGroup, { flex: 1 }]}>
+          <View style={[styles.formGroup, styles.formCol]}>
             <Text style={styles.fieldLabel}>{t.southOpen}</Text>
             <View style={styles.premiumInputGroup}>
-              <TextInput style={[styles.premiumField, { paddingLeft: 12 }]} keyboardType="numeric" value={state.southOpen} onChangeText={(val) => updateState('southOpen', val)} />
+              <View style={styles.premiumIconBadge}>
+                <Ionicons name="arrow-down-outline" size={15} color={theme.colors.textSecondary} />
+              </View>
+              <TextInput style={styles.premiumField} keyboardType="numeric" value={state.southOpen} onChangeText={(val) => updateState('southOpen', val)} />
             </View>
           </View>
         </View>
@@ -513,7 +525,7 @@ export default function InputModule({ language, state, updateState, theme: propT
       <View style={[styles.blueprintCard, theme.elevation.soft]}>
         <View style={styles.cardHeaderRow}>
           <Ionicons name="grid-outline" size={20} color={theme.colors.accent} />
-          <View style={{ flex: 1 }}>
+          <View style={styles.cardHeaderText}>
             <Text style={styles.cardTitle}>{t.roomBuilderHeader}</Text>
             <Text style={styles.cardDesc}>{t.roomBuilderDesc}</Text>
           </View>
@@ -530,7 +542,7 @@ export default function InputModule({ language, state, updateState, theme: propT
                 onPress={() => openPicker(`roomName_${room.id}`, isTe ? "గది ఎంచుకోండి" : "Select Room", ROOM_NAMES)}
               >
                 <Ionicons name={icon} size={15} color={roomColor} style={{ marginRight: 6 }} />
-                <Text style={styles.stampNameText} numberOfLines={1}>{room.name}</Text>
+                <Text style={[styles.stampNameText, { flexShrink: 1 }]} numberOfLines={1}>{room.name}</Text>
                 <Ionicons name="chevron-down-outline" size={12} color={theme.colors.textSecondary} style={{ marginLeft: 'auto' }} />
               </TouchableOpacity>
 
@@ -575,62 +587,74 @@ export default function InputModule({ language, state, updateState, theme: propT
       <View style={[styles.blueprintCard, theme.elevation.soft]}>
         <View style={styles.cardHeaderRow}>
           <Ionicons name="options-outline" size={20} color={theme.colors.accent} />
-          <View>
+          <View style={styles.cardHeaderText}>
             <Text style={styles.cardTitle}>{t.othersHeader}</Text>
             <Text style={styles.cardDesc}>{t.othersDesc}</Text>
           </View>
         </View>
 
         <View style={styles.formRow}>
-          <View style={[styles.formGroup, { flex: 1 }]}>
+          <View style={[styles.formGroup, styles.formCol]}>
             <Text style={styles.fieldLabel}>{t.stairsLabel}</Text>
             <TouchableOpacity style={styles.premiumSelect} onPress={() => openPicker('stairsLocation', t.stairsLabel, DIRECTION_OPTIONS)}>
-              <Text style={styles.selectValText}>{state.stairsLocation}</Text>
+              <View style={styles.selectLeft}>
+                <Text style={styles.selectValText} numberOfLines={1}>{state.stairsLocation}</Text>
+              </View>
               <Ionicons name="chevron-down-outline" size={14} color={theme.colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
-          <View style={[styles.formGroup, { flex: 1 }]}>
+          <View style={[styles.formGroup, styles.formCol]}>
             <Text style={styles.fieldLabel}>{t.sumpLabel}</Text>
             <TouchableOpacity style={styles.premiumSelect} onPress={() => openPicker('sumpLocation', t.sumpLabel, DIRECTION_OPTIONS)}>
-              <Text style={styles.selectValText}>{state.sumpLocation}</Text>
+              <View style={styles.selectLeft}>
+                <Text style={styles.selectValText} numberOfLines={1}>{state.sumpLocation}</Text>
+              </View>
               <Ionicons name="chevron-down-outline" size={14} color={theme.colors.textSecondary} />
             </TouchableOpacity>
           </View>
         </View>
 
         <View style={styles.formRow}>
-          <View style={[styles.formGroup, { flex: 1 }]}>
+          <View style={[styles.formGroup, styles.formCol]}>
             <Text style={styles.fieldLabel}>{t.boreLabel}</Text>
             <TouchableOpacity style={styles.premiumSelect} onPress={() => openPicker('boreLocation', t.boreLabel, DIRECTION_OPTIONS)}>
-              <Text style={styles.selectValText}>{state.boreLocation}</Text>
+              <View style={styles.selectLeft}>
+                <Text style={styles.selectValText} numberOfLines={1}>{state.boreLocation}</Text>
+              </View>
               <Ionicons name="chevron-down-outline" size={14} color={theme.colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
-          <View style={[styles.formGroup, { flex: 1 }]}>
+          <View style={[styles.formGroup, styles.formCol]}>
             <Text style={styles.fieldLabel}>{t.septicLabel}</Text>
             <TouchableOpacity style={styles.premiumSelect} onPress={() => openPicker('septicLocation', t.septicLabel, DIRECTION_OPTIONS)}>
-              <Text style={styles.selectValText}>{state.septicLocation}</Text>
+              <View style={styles.selectLeft}>
+                <Text style={styles.selectValText} numberOfLines={1}>{state.septicLocation}</Text>
+              </View>
               <Ionicons name="chevron-down-outline" size={14} color={theme.colors.textSecondary} />
             </TouchableOpacity>
           </View>
         </View>
 
         <View style={styles.formRow}>
-          <View style={[styles.formGroup, { flex: 1 }]}>
+          <View style={[styles.formGroup, styles.formCol]}>
             <Text style={styles.fieldLabel}>{t.outsideBt}</Text>
             <TouchableOpacity style={styles.premiumSelect} onPress={() => openPicker('outsideBtLocation', t.outsideBt, DIRECTION_OPTIONS)}>
-              <Text style={styles.selectValText}>{state.outsideBtLocation}</Text>
+              <View style={styles.selectLeft}>
+                <Text style={styles.selectValText} numberOfLines={1}>{state.outsideBtLocation}</Text>
+              </View>
               <Ionicons name="chevron-down-outline" size={14} color={theme.colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
-          <View style={[styles.formGroup, { flex: 1 }]}>
+          <View style={[styles.formGroup, styles.formCol]}>
             <Text style={styles.fieldLabel}>{t.eventDate}</Text>
             <View style={styles.premiumInputGroup}>
-              <Ionicons name="calendar-outline" size={15} color={theme.colors.textSecondary} style={styles.fieldIcon} />
-              <TextInput style={styles.premiumField} value={state.eventDate} onChangeText={(val) => updateState('eventDate', val)} />
+              <View style={styles.premiumIconBadge}>
+                <Ionicons name="calendar-outline" size={15} color={theme.colors.textSecondary} />
+              </View>
+              <TextInput style={styles.premiumField} placeholder="DD-MM-YYYY" value={state.eventDate} onChangeText={(val) => updateState('eventDate', val)} />
             </View>
           </View>
         </View>
@@ -710,6 +734,9 @@ const getStyles = (theme) => StyleSheet.create({
   content: {
     padding: theme.spacing.gap,
     paddingBottom: Platform.OS === 'web' ? 16 : 110,
+    width: '100%',
+    maxWidth: Platform.OS === 'web' ? 960 : undefined,
+    alignSelf: 'center',
   },
   dimStepper: {
     flexDirection: 'row',
@@ -814,11 +841,16 @@ const getStyles = (theme) => StyleSheet.create({
   },
   cardHeaderRow: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
     gap: 12,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.divider,
     paddingBottom: 10,
     marginBottom: 16,
+  },
+  cardHeaderText: {
+    flex: 1,
+    minWidth: 0,
   },
   cardTitle: {
     fontSize: 14,
@@ -834,6 +866,11 @@ const getStyles = (theme) => StyleSheet.create({
   },
   formGroup: {
     marginBottom: 14,
+  },
+  formCol: {
+    flex: 1,
+    minWidth: 0, // lets the column shrink below the TextInput's intrinsic width (web)
+    justifyContent: 'flex-end', // keeps inputs aligned when one label wraps to two lines
   },
   fieldLabel: {
     fontSize: 11,
@@ -862,11 +899,13 @@ const getStyles = (theme) => StyleSheet.create({
   },
   premiumField: {
     flex: 1,
+    minWidth: 0,
     height: '100%',
     paddingHorizontal: 12,
     fontSize: 13,
     fontWeight: '600',
     color: theme.colors.text,
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}),
   },
   disabledField: {
     backgroundColor: theme.colors.primaryLight,
@@ -883,18 +922,23 @@ const getStyles = (theme) => StyleSheet.create({
     height: 48,
   },
   selectLeft: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    marginRight: 8,
   },
   selectValText: {
+    flexShrink: 1,
     fontSize: 13,
     fontWeight: '600',
     color: theme.colors.text,
   },
   formRow: {
     flexDirection: 'row',
-    gap: 16,
+    alignItems: 'stretch',
+    gap: Platform.OS === 'web' ? 16 : 12,
   },
   compassRoseOuter: {
     width: 120,
@@ -995,7 +1039,9 @@ const getStyles = (theme) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: Platform.OS === 'web' ? 1.0 : 1.4,
+    minWidth: 0,
     height: 38,
+    marginRight: 8,
   },
   stampNameText: {
     fontSize: 13,
@@ -1033,6 +1079,8 @@ const getStyles = (theme) => StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: theme.colors.text,
+    minWidth: 0,
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}),
   },
   stampDeleteBtn: {
     padding: 4,

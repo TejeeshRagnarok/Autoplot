@@ -44,6 +44,7 @@ export default function LayoutEditor({
   const [toolParams, setToolParams] = useState({
     angle: 90, factor: 2, offset: 1, radius: 0, chamferA: 1, chamferB: 1, sides: 6,
     count: 4, polarAngle: 360, rows: 2, cols: 2, dx: 12, dy: 12, gap: 0, text: 'Text',
+    cutMode: 'click', cutDistance: 5,
     wallThicknessIn: DEFAULT_WALL_THICKNESS_IN,
   });
   const [propertiesOpen, setPropertiesOpen] = useState(false);

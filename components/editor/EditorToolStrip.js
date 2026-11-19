@@ -34,10 +34,6 @@ export const TOOLS = [
   { id: 'measure', name: 'Measure Distance', icon: 'resize', shortcut: 'M', ion: 'resize-outline' },
   { id: 'line', name: 'Line', shortcut: 'L', ion: 'remove-outline' },
   { id: 'polyline', name: 'Polyline', shortcut: 'P', ion: 'git-commit-outline' },
-  { id: 'rectangle', name: 'Rectangle', ion: 'square-outline' },
-  { id: 'circle', name: 'Circle', ion: 'ellipse-outline' },
-  { id: 'arc', name: 'Arc', ion: 'radio-button-off-outline' },
-  { id: 'polygon', name: 'Polygon', ion: 'shapes-outline' },
   { id: 'parking', name: 'Parking', ion: 'car-outline' },
   { id: 'text', name: 'Text', shortcut: 'T', ion: 'text-outline' },
   { id: 'dimension', name: 'Dimension', ion: 'analytics-outline' },
@@ -50,12 +46,13 @@ export const MODIFY_TOOLS = [
   { id: 'mirror', name: 'Mirror', ion: 'swap-horizontal-outline' },
   { id: 'scale', name: 'Scale', ion: 'expand-outline' },
   { id: 'offset', name: 'Offset', ion: 'albums-outline' },
-  { id: 'trim', name: 'Trim', ion: 'cut-outline' },
+  { id: 'trim', name: 'Trim', customIcon: 'trim' },
   { id: 'extend', name: 'Extend', ion: 'arrow-forward-outline' },
   { id: 'fillet', name: 'Fillet', ion: 'return-down-forward-outline' },
   { id: 'chamfer', name: 'Chamfer', ion: 'trending-down-outline' },
   { id: 'stretch', name: 'Stretch', ion: 'resize-outline' },
   { id: 'break', name: 'Break', ion: 'unlink-outline' },
+  { id: 'cut-wall', name: 'Cut Wall', ion: 'cut' },
   { id: 'polar-array', name: 'Polar Array', ion: 'sync-outline' },
   { id: 'delete', name: 'Delete (click object)', ion: 'trash-outline' },
 ];
@@ -65,10 +62,6 @@ const TOOL_PROMPTS = {
   wall: 'Click the start, then the end. Walls stay horizontal or vertical unless Diagonal Walls is on in the toolbar.',
   line: 'Click the start, then the end.',
   polyline: 'Click each point. Double-click or press Enter to finish.',
-  rectangle: 'Click two opposite corners.',
-  circle: 'Click the center, then a point on the circle.',
-  arc: 'Click the start, a point on the arc, then the end.',
-  polygon: 'Click the center, then a vertex.',
   text: 'Click where the text goes. Edit it in the Properties panel.',
   dimension: 'Click the two points to measure.',
   door: 'Click on a wall.',
@@ -79,12 +72,13 @@ const TOOL_PROMPTS = {
   mirror: 'With objects selected: click two points on the mirror line.',
   scale: 'With objects selected: click the base point.',
   offset: 'Click the object, then the side to offset to.',
-  trim: 'Click the piece to remove. Other walls and lines are the cutting edges.',
   extend: 'Click near the end to extend to the next wall or line.',
   fillet: 'Click two walls or lines. Radius 0 makes a sharp corner (the only option for walls).',
   chamfer: 'Click two walls or lines.',
   stretch: 'Drag a window around the points to move, then click a base point and destination.',
+  trim: 'Click the piece to remove. Other walls and lines are the cutting edges.',
   break: 'Click the object where it should break.',
+  'cut-wall': 'Hover a wall to preview the cut, then click to split it into two separate walls. Each piece can then be selected and moved on its own.',
   'polar-array': 'With objects selected: click the center of the array.',
   delete: 'Click the object to delete.',
 };
@@ -114,6 +108,22 @@ const ELEMENTS = [
   { label: 'Borewell Point', ion: 'ellipse-outline', color: '#0284C7', type: 'utility', params: { type: 'bore', name: 'Borewell', width: 2.5, length: 2.5 } },
   { label: 'Septic Tank', ion: 'construct-outline', color: '#475569', type: 'utility', params: { type: 'septic', name: 'Septic Tank', width: 4.5, length: 3.5 } },
 ];
+
+/**
+ * CAD trim symbol (no icon font has one): a cutting edge, the line kept up to
+ * it, and the trimmed-off part shown dashed in red.
+ */
+function TrimIcon({ color }) {
+  return (
+    <View style={{ width: 16, height: 16 }}>
+      <View style={{ position: 'absolute', left: 6, top: 0, width: 2, height: 16, borderRadius: 1, backgroundColor: color }} />
+      <View style={{ position: 'absolute', left: 0, top: 7, width: 7, height: 2, borderRadius: 1, backgroundColor: color }} />
+      {[9, 13].map((x) => (
+        <View key={x} style={{ position: 'absolute', left: x, top: 7, width: 2.5, height: 2, borderRadius: 1, backgroundColor: '#DC2626' }} />
+      ))}
+    </View>
+  );
+}
 
 // React Native Web drops the `title` prop, so the hover tooltip is set on the DOM node.
 const tooltip = (label) => (node) => {
@@ -170,7 +180,6 @@ export default function EditorToolStrip({
           />
         </View>
       )],
-      polygon: [numParam('sides', 'Sides', { integer: true, min: 3, max: 64 })],
       text: [(
         <View style={styles.paramRow} key="text">
           <Text style={styles.paramLabel}>Text</Text>
@@ -183,6 +192,22 @@ export default function EditorToolStrip({
       fillet: [lenParam('radius', 'Radius', { min: 0 })],
       chamfer: [lenParam('chamferA', 'First dist.', { min: 0.01 }), lenParam('chamferB', 'Second dist.', { min: 0.01 })],
       break: [lenParam('gap', 'Gap', { min: 0 })],
+      'cut-wall': [
+        (
+          <View style={styles.paramRow} key="cutMode">
+            <Text style={styles.paramLabel}>Cut at</Text>
+            {[{ v: 'click', l: 'Click point' }, { v: 'distance', l: 'Distance' }].map(({ v, l }) => {
+              const on = (toolParams.cutMode || 'click') === v;
+              return (
+                <TouchableOpacity key={v} style={[styles.chip, on && styles.chipActive]} onPress={() => setParam('cutMode', v)}>
+                  <Text style={[styles.chipText, on && styles.chipTextActive]}>{l}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        ),
+        toolParams.cutMode === 'distance' ? lenParam('cutDistance', 'From near end', { min: 0.25 }) : null,
+      ],
       'polar-array': [numParam('count', 'Items', { integer: true, min: 2, max: 72 }), numParam('polarAngle', 'Total angle (°)')],
     }[activeTool];
     const prompt = TOOL_PROMPTS[activeTool];
@@ -195,7 +220,7 @@ export default function EditorToolStrip({
     );
   };
 
-  const renderIconButton = ({ key, label, ion, active = false, onPress }) => (
+  const renderIconButton = ({ key, label, ion, customIcon, active = false, onPress }) => (
     <TouchableOpacity
       key={key}
       ref={tooltip(label)}
@@ -204,7 +229,9 @@ export default function EditorToolStrip({
       style={[styles.iconBtn, active && styles.iconBtnActive]}
       onPress={onPress}
     >
-      <Ionicons name={ion} size={16} color={active ? '#2563EB' : '#334155'} />
+      {customIcon === 'trim'
+        ? <TrimIcon color={active ? '#2563EB' : '#334155'} />
+        : <Ionicons name={ion} size={16} color={active ? '#2563EB' : '#334155'} />}
     </TouchableOpacity>
   );
 
@@ -212,6 +239,7 @@ export default function EditorToolStrip({
     key: tool.id,
     label: tool.shortcut ? `${tool.name} (${tool.shortcut})` : tool.name,
     ion: tool.ion,
+    customIcon: tool.customIcon,
     active: activeTool === tool.id,
     onPress: () => onSelectTool(tool.id),
   });
@@ -488,6 +516,27 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#CBD5E1',
     borderRadius: 4,
+  },
+  chip: {
+    paddingHorizontal: 8,
+    height: 24,
+    justifyContent: 'center',
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#FFFFFF',
+  },
+  chipActive: {
+    backgroundColor: '#EFF6FF',
+    borderColor: '#2563EB',
+  },
+  chipText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#334155',
+  },
+  chipTextActive: {
+    color: '#2563EB',
   },
   promptText: {
     fontSize: 10,

@@ -44,6 +44,8 @@ import {
 } from './roomResize';
 import {
   buildWall,
+  cutWall,
+  resolveWallCut,
   getOpeningGeometry,
   getWallShape,
   getWallShapes,
@@ -175,6 +177,7 @@ export default function EditorCanvas({
   const [cursorSnap, setCursorSnap] = useState(null); // { x, y, kind, label }
   const [boxDrag, setBoxDrag] = useState(null); // { start, end, purpose: 'select' | 'stretch', additive }
   const [stretchBox, setStretchBox] = useState(null); // committed stretch window { x1, y1, x2, y2 }
+  const [cutPreview, setCutPreview] = useState(null); // Cut Wall hover: resolveWallCut() result for the wall under the pointer
 
   const movedRef = useRef(false); // has the active drag passed the click threshold?
   const sitePreviewRef = useRef(null);
@@ -235,6 +238,24 @@ export default function EditorCanvas({
     setBoxDrag(null);
     setMeasureResult(null);
     setRoomDrawStart(null);
+    setCutPreview(null);
+  };
+
+  // Cut Wall: where a cut lands - typed distance, or the pointer snapped to the
+  // midpoint / a joining wall / the grid along the wall.
+  const cutOptions = () => ({
+    distance: toolParams.cutMode === 'distance' ? Number(toolParams.cutDistance) : null,
+    step: snapEnabled ? snapStep : 0,
+    tolerance: roomSnapPixelTolerance / viewport.scale,
+  });
+  // Walls are picked by their centreline, so reach half the thickest wall as well.
+  const pickWallForCut = (base, world) => {
+    const half = Math.max(0, ...(base.walls || []).map((w) => (Number(w.thickness) || 0) / 2));
+    return pickOutline(base, world, OUTLINE_PICK_PX / viewport.scale + half, ['wall']);
+  };
+  const previewCutAt = (base, world) => {
+    const pick = pickWallForCut(base, world);
+    return pick ? resolveWallCut(base, pick.id, world, cutOptions()) : null;
   };
 
   useEffect(() => {
@@ -874,6 +895,21 @@ export default function EditorCanvas({
         applyResult((tool === 'trim' ? trimElement : extendElement)(base, pick, world));
         return;
       }
+      case 'cut-wall': {
+        const pick = pickWallForCut(base, world);
+        if (!pick) {
+          const onPlot = findPlotWallAt(base, world.x, world.y, pickTol);
+          showNotice(onPlot ? 'Plot boundary walls cannot be cut. Click a building wall.' : 'Click a wall to cut it.');
+          return;
+        }
+        const res = cutWall(base, pick.id, world, cutOptions());
+        if (res.reason) { showNotice(res.reason); return; }
+        commit(res.layout, null);
+        setCutPreview(null);
+        const [a, b] = res.segments;
+        showNotice(`Wall cut into ${formatMeasurement(Math.hypot(a.x2 - a.x1, a.y2 - a.y1), unit)} and ${formatMeasurement(Math.hypot(b.x2 - b.x1, b.y2 - b.y1), unit)}. Select either piece to move it on its own.`);
+        return;
+      }
       case 'break': {
         const pick = pickOutline(base, world, pickTol);
         if (!pick) { showNotice('Click the object to break.'); return; }
@@ -1173,10 +1209,17 @@ export default function EditorCanvas({
       return;
     }
 
+    // Cut Wall: highlight the wall under the pointer and preview the cut
+    if (!draggingHandle && activeTool === 'cut-wall') {
+      setCutPreview(previewCutAt(liveLayout(), worldPos));
+      if (cursorSnap) setCursorSnap(null);
+      return;
+    }
+
     // Snap indicator for tools that pick points
     if (!draggingHandle) {
       const pickingPoints = activeTool !== 'select' && activeTool !== 'pan' && activeTool !== 'room' && activeTool !== 'delete' &&
-        !['trim', 'extend', 'fillet', 'chamfer', 'break'].includes(activeTool) && !(activeTool === 'stretch' && !stretchBox);
+        !['trim', 'extend', 'fillet', 'chamfer', 'break', 'cut-wall'].includes(activeTool) && !(activeTool === 'stretch' && !stretchBox);
       if (pickingPoints) {
         const prev = toolPoints[toolPoints.length - 1] || null;
         setCursorSnap(resolvePoint(worldPos, { from: prev, ortho: (activeTool === 'wall' && !allowDiagonal) || shiftKey }));
@@ -2702,6 +2745,52 @@ export default function EditorCanvas({
               {toolPoints.slice(1).map((p, i) => seg(toolPoints[i], p, `s${i}`))}
               {seg(last, cur, 'live')}
               {label(mid, formatMeasurement(dist, unit))}
+            </g>
+          );
+        })()}
+
+        {/* Cut Wall preview: the wall under the pointer, its two future pieces and the cut marker */}
+        {activeTool === 'cut-wall' && cutPreview?.wall && (() => {
+          const { wall, point, s, length, reason, kind } = cutPreview;
+          const bad = !!reason;
+          const toPts = (poly) => poly.map((pt) => { const q = worldToScreen(pt.x, pt.y); return `${q.x},${q.y}`; }).join(' ');
+          const pieceA = { ...wall, id: 'cut-a', x2: point.x, y2: point.y };
+          const pieceB = { ...wall, id: 'cut-b', x1: point.x, y1: point.y };
+          const whole = getWallShape({ ...wall, id: 'cut-whole' }, []).polygon;
+          const ux = (wall.x2 - wall.x1) / (length || 1);
+          const uy = (wall.y2 - wall.y1) / (length || 1);
+          // Marker: a line across the wall, a little wider than it, at the cut point
+          const half = (Number(wall.thickness) || 0.5) / 2 + 8 / viewport.scale;
+          const m1 = worldToScreen(point.x - uy * half, point.y + ux * half);
+          const m2 = worldToScreen(point.x + uy * half, point.y - ux * half);
+          const c = worldToScreen(point.x, point.y);
+          const markColor = bad ? '#DC2626' : '#D97706';
+          const lengthLabel = (piece, len, color) => {
+            const mid = worldToScreen((piece.x1 + piece.x2) / 2, (piece.y1 + piece.y2) / 2);
+            return (
+              <text x={mid.x} y={mid.y - 12} textAnchor="middle" fontSize="11" fontWeight="700" fill={color} stroke="#FFFFFF" strokeWidth="3" paintOrder="stroke" fontFamily="Segoe UI, sans-serif">
+                {formatMeasurement(len, unit)}
+              </text>
+            );
+          };
+          return (
+            <g pointerEvents="none">
+              <polygon points={toPts(whole)} fill="none" stroke={bad ? '#DC2626' : '#2563EB'} strokeWidth="2" />
+              {!bad && (
+                <g>
+                  <polygon points={toPts(getWallShape(pieceA, []).polygon)} fill="rgba(37, 99, 235, 0.35)" />
+                  <polygon points={toPts(getWallShape(pieceB, []).polygon)} fill="rgba(22, 163, 74, 0.35)" />
+                  {lengthLabel(pieceA, s, '#1D4ED8')}
+                  {lengthLabel(pieceB, length - s, '#15803D')}
+                </g>
+              )}
+              <line x1={m1.x} y1={m1.y} x2={m2.x} y2={m2.y} stroke={markColor} strokeWidth="2.5" />
+              <circle cx={c.x} cy={c.y} r="4" fill="#FFFFFF" stroke={markColor} strokeWidth="2" />
+              {!bad && kind !== 'free' && kind !== 'grid' && (
+                <text x={c.x + 10} y={c.y + 18} fontSize="10" fontWeight="700" fill="#B45309" fontFamily="Segoe UI, sans-serif">
+                  {kind === 'midpoint' ? 'Midpoint' : kind === 'junction' ? 'Wall junction' : 'Typed distance'}
+                </text>
+              )}
             </g>
           );
         })()}
