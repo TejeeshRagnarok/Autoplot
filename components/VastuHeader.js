@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform, useWindowDimensions, StatusBar } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Pressable, Platform, useWindowDimensions, StatusBar } from 'react-native';
 import { theme as staticTheme, lightTheme, darkTheme, crimsonTheme } from '../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import VastuLogo from './VastuLogo';
@@ -35,178 +35,129 @@ export default function VastuHeader({
   if (Platform.OS === 'web') {
     const isDark = activeTheme === 'dark';
     const isCrimson = activeTheme === 'crimson';
-    
-    // Theme-specific colors for the new Poppins/Geist style navbar
-    const navBgColor = isDark ? '#121212' : (isCrimson ? '#FFF1F2' : '#F7F2E8');
-    const navBorderColor = isDark ? '#27272A' : (isCrimson ? '#FFE4E6' : '#E2D7C3');
-    
-    // Capsule navigation bar background
-    const capsuleBg = isDark ? '#1F1F1F' : (isCrimson ? '#F4EAEA' : '#ECE3D3');
-    const capsuleBorder = isDark ? '#2D2D2D' : (isCrimson ? '#EAD6D6' : '#DDD0B8');
-    
-    // Active navigation button colors
-    const activeItemBg = isDark ? '#121212' : (isCrimson ? '#FFFFFF' : '#FBF8F2');
-    const activeItemBorder = isDark ? '#2D2D2D' : (isCrimson ? '#EAD6D6' : '#DDD0B8');
-    const activeTextColor = isDark ? '#FBBF24' : (isCrimson ? '#990000' : '#1F3D2B');
-    const inactiveTextColor = isDark ? '#A1A1AA' : '#6E6A5C';
 
-    // Primary CTA button colors
-    const getStartedBg = isDark ? '#FFFFFF' : (isCrimson ? '#990000' : '#1F3D2B');
-    const getStartedTextColor = isDark ? '#111111' : '#FFFFFF';
+    // Pill navbar (template: white rounded-full bar with a soft shadow, centred,
+    // max 1024px). The brand colour takes the place of the template's indigo.
+    const pageBg = isDark ? '#121212' : (isCrimson ? '#FFF1F2' : '#F7F2E8');
+    const pillBg = isDark ? '#1C1C1E' : '#FFFFFF';
+    const textColor = isDark ? '#F4F4F5' : '#111827'; // gray-900
+    const mutedColor = isDark ? '#A1A1AA' : '#6B7280';
+    const brand = isDark ? '#FBBF24' : (isCrimson ? '#990000' : '#1F3D2B');
+    const brandHover = isDark ? '#F59E0B' : (isCrimson ? '#7A0000' : '#14291D');
+    const ctaText = isDark ? '#111111' : '#FFFFFF';
+    const iconBorder = isDark ? '#3F3F46' : '#CBD5E1'; // slate-300
+    const iconHoverBg = isDark ? '#27272A' : '#F3F4F6'; // gray-100
+
+    // Six links, the logo and the actions need about 1180px in one row; below
+    // that the links move into the slide-out menu (the template's md breakpoint).
+    const showLinks = isDesktop && width >= 1180;
+
+    const go = (id) => {
+      setMobileOpen(false);
+      if (typeof setActiveTab === 'function') setActiveTab(id);
+    };
+    const cycleTheme = () => {
+      if (typeof setActiveTheme !== 'function') return;
+      if (activeTheme === 'light') setActiveTheme('dark');
+      else if (activeTheme === 'dark') setActiveTheme('crimson');
+      else setActiveTheme('light');
+    };
+
+    const navLink = (item, { large = false } = {}) => {
+      const isActive = activeTab === item.id;
+      const isLocked = item.id !== 'input' && !hasCalculated;
+      return (
+        <Pressable
+          key={item.id}
+          accessibilityRole="link"
+          accessibilityState={{ disabled: isLocked, selected: isActive }}
+          onPress={() => !isLocked && go(item.id)}
+          style={styles.navLink}
+        >
+          {({ hovered }) => (
+            <>
+              <Text style={[
+                large ? styles.navLinkTextLarge : styles.navLinkText,
+                { color: isActive || (hovered && !isLocked) ? brand : textColor },
+                isActive && { fontWeight: '600' },
+                isLocked && { opacity: 0.45 },
+              ]}>
+                {isTe ? item.labelTe : item.labelEn}
+              </Text>
+              {isLocked && <Ionicons name="lock-closed" size={large ? 12 : 10} color={mutedColor} style={{ marginLeft: 4, opacity: 0.6 }} />}
+            </>
+          )}
+        </Pressable>
+      );
+    };
+
+    const iconButton = (key, label, onPress, children) => (
+      <Pressable key={key} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
+        {({ hovered }) => (
+          <View style={[styles.iconBtn, { borderColor: iconBorder, backgroundColor: hovered ? iconHoverBg : 'transparent' }]}>
+            {children}
+          </View>
+        )}
+      </Pressable>
+    );
+
+    const cta = (extra) => (
+      <Pressable accessibilityRole="button" onPress={() => go('login')}>
+        {({ hovered }) => (
+          <View style={[styles.cta, { backgroundColor: hovered ? brandHover : brand }, extra]}>
+            <Text style={[styles.ctaText, { color: ctaText }]}>{isTe ? 'ప్రారంభించండి' : 'Get Started'}</Text>
+          </View>
+        )}
+      </Pressable>
+    );
 
     return (
-      <View style={[styles.webHeaderOuter, { backgroundColor: navBgColor, borderColor: navBorderColor }]}>
-        <View style={styles.webHeaderContainer}>
-          
-          {/* Logo Section */}
-          <TouchableOpacity style={styles.logoSection} activeOpacity={0.8} onPress={() => typeof setActiveTab === 'function' && setActiveTab('home')}>
-            <View style={{ marginRight: 10, marginTop: 2 }}>
-              <VastuLogo size={32} />
-            </View>
-            <Text style={[styles.logoText, { color: isDark ? '#FFFFFF' : '#1F3D2B' }]}>Vastu Sarvaswam</Text>
-          </TouchableOpacity>
+      <View style={[styles.webHeaderOuter, { backgroundColor: pageBg }]}>
+        <View style={[styles.pill, { backgroundColor: pillBg }, isDark && styles.pillDark]}>
+          {/* Logo */}
+          <Pressable accessibilityRole="link" accessibilityLabel="Vastu Sarvaswam home" style={styles.logoSection} onPress={() => go('home')}>
+            <VastuLogo size={30} />
+            <Text style={[styles.logoText, { color: isDark ? '#FFFFFF' : '#1F3D2B' }]}>{appTitle}</Text>
+          </Pressable>
 
-          {/* Center Capsule Navigation Links (Desktop viewports only) */}
-          {isDesktop && navItems.length > 0 && (
-            <View style={[styles.webCenterNavContainer, { backgroundColor: capsuleBg, borderColor: capsuleBorder }]}>
-              {navItems.map((item) => {
-                const isActive = activeTab === item.id;
-                const isLocked = item.id !== 'input' && !hasCalculated;
-                
-                return (
-                  <TouchableOpacity
-                    key={item.id}
-                    style={[
-                      styles.webCenterNavBtn,
-                      isActive && [styles.webCenterNavBtnActive, { backgroundColor: activeItemBg, borderColor: activeItemBorder }]
-                    ]}
-                    onPress={() => !isLocked && typeof setActiveTab === 'function' && setActiveTab(item.id)}
-                    activeOpacity={isLocked ? 0.5 : 0.8}
-                  >
-                    <Text style={[
-                      styles.webCenterNavBtnText,
-                      isActive 
-                        ? { color: activeTextColor, fontWeight: '700' }
-                        : { color: inactiveTextColor }
-                    ]}>
-                      {language === 'te' ? item.labelTe : item.labelEn}
-                    </Text>
-                    {isLocked && (
-                      <Ionicons 
-                        name="lock-closed" 
-                        size={10} 
-                        color={inactiveTextColor} 
-                        style={{ marginLeft: 4, opacity: 0.5 }}
-                      />
-                    )}
-                  </TouchableOpacity>
-                );
-              })}
+          {/* Links (desktop) */}
+          {showLinks && navItems.length > 0 && (
+            <View style={styles.navRow}>
+              {navItems.map((item) => navLink(item))}
             </View>
           )}
 
-          {/* Right Actions section */}
-          <View style={styles.webRightSection}>
-            {/* Theme switcher */}
-            <TouchableOpacity 
-              style={[styles.webThemeCycleBtn, { borderColor: navBorderColor, backgroundColor: capsuleBg }]} 
-              onPress={() => {
-                if (typeof setActiveTheme === 'function') {
-                  if (activeTheme === 'light') setActiveTheme('dark');
-                  else if (activeTheme === 'dark') setActiveTheme('crimson');
-                  else setActiveTheme('light');
-                }
-              }}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="color-filter-outline" size={18} color={isDark ? '#FFFFFF' : '#1F3D2B'} />
-            </TouchableOpacity>
-
-            {/* Language cycling */}
-            <TouchableOpacity 
-              style={[styles.webLangSelectorCompact, { borderColor: navBorderColor, backgroundColor: capsuleBg }]}
-              onPress={() => setLanguage(language === 'en' ? 'te' : 'en')}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.webLangText, { color: isDark ? '#FFFFFF' : '#1F3D2B' }]}>{language === 'en' ? 'తెలుగు' : 'EN'}</Text>
-            </TouchableOpacity>
-
-            {/* Premium CTA Button */}
-            {isDesktop && (
-              <TouchableOpacity 
-                style={[styles.webGetStartedBtn, { backgroundColor: getStartedBg }]} 
-                onPress={() => typeof setActiveTab === 'function' && setActiveTab('login')}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.webGetStartedText, { color: getStartedTextColor }]}>
-                  {language === 'te' ? "ప్రారంభించండి" : "Get Started"}
-                </Text>
-                <View style={styles.webArrowCircle}>
-                  <Ionicons name="arrow-forward" size={11} color="#3F3F46" />
-                </View>
-              </TouchableOpacity>
-            )}
-
-            {/* Mobile menu trigger button */}
-            {!isDesktop && (
-              <TouchableOpacity 
-                onPress={() => setMobileOpen(!mobileOpen)} 
-                style={[styles.webHeaderMenuBtn, { borderColor: navBorderColor, backgroundColor: capsuleBg }]}
-                activeOpacity={0.7}
-              >
-                <Ionicons name={mobileOpen ? "close-outline" : "menu-outline"} size={24} color={isDark ? '#FFFFFF' : '#111111'} />
-              </TouchableOpacity>
+          {/* Actions */}
+          <View style={styles.actions}>
+            {iconButton('theme', 'Change theme', cycleTheme,
+              <Ionicons name={isDark ? 'moon-outline' : 'sunny-outline'} size={15} color={isDark ? '#F4F4F5' : '#353535'} />)}
+            {iconButton('lang', isTe ? 'Switch to English' : 'Switch to Telugu', () => setLanguage(isTe ? 'en' : 'te'),
+              <Text style={[styles.langText, { color: isDark ? '#F4F4F5' : '#353535' }]}>{isTe ? 'EN' : 'తె'}</Text>)}
+            {showLinks && cta()}
+            {!showLinks && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Open menu" onPress={() => setMobileOpen(true)} style={styles.menuBtn}>
+                <Ionicons name="menu-outline" size={26} color={isDark ? '#D4D4D8' : '#4B5563'} />
+              </Pressable>
             )}
           </View>
         </View>
 
-        {/* Mobile dropdown menu overlay drawer */}
-        {!isDesktop && mobileOpen && (
-          <View style={[styles.webMobileDrawer, { backgroundColor: navBgColor, borderTopColor: navBorderColor }]}>
-            {navItems.map((item) => {
-              const isActive = activeTab === item.id;
-              const isLocked = item.id !== 'input' && !hasCalculated;
-              return (
-                <TouchableOpacity 
-                  key={item.id} 
-                  style={[styles.webMobileLink, isActive && { backgroundColor: capsuleBg }]}
-                  onPress={() => {
-                    if (!isLocked) {
-                      setMobileOpen(false);
-                      if (typeof setActiveTab === 'function') setActiveTab(item.id);
-                    }
-                  }}
-                  activeOpacity={isLocked ? 0.5 : 0.8}
-                >
-                  <Text style={[
-                    styles.webMobileLinkText, 
-                    { color: isActive ? activeTextColor : inactiveTextColor }, 
-                    isActive && { fontWeight: '700' },
-                    isLocked && { opacity: 0.4 }
-                  ]}>
-                    {language === 'te' ? item.labelTe : item.labelEn}
-                  </Text>
-                  {isLocked && (
-                    <Ionicons name="lock-closed" size={12} color={inactiveTextColor} style={{ opacity: 0.4 }} />
-                  )}
-                </TouchableOpacity>
-              );
-            })}
-            <TouchableOpacity 
-              style={[styles.webGetStartedBtn, { backgroundColor: getStartedBg, marginTop: 12, alignSelf: 'stretch', justifyContent: 'center' }]} 
-              onPress={() => {
-                setMobileOpen(false);
-                if (typeof setActiveTab === 'function') setActiveTab('input');
-              }}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.webGetStartedText, { color: getStartedTextColor }]}>
-                {language === 'te' ? "ప్రారంభించండి" : "Get Started"}
-              </Text>
-              <View style={styles.webArrowCircle}>
-                <Ionicons name="arrow-forward" size={11} color="#3F3F46" />
-              </View>
-            </TouchableOpacity>
+        {/* Mobile menu: full-screen blurred overlay that slides open */}
+        {!showLinks && (
+          <View
+            pointerEvents={mobileOpen ? 'auto' : 'none'}
+            style={[
+              styles.mobileMenu,
+              { width: mobileOpen ? '100%' : '0%', backgroundColor: isDark ? 'rgba(18,18,18,0.6)' : 'rgba(255,255,255,0.5)' },
+            ]}
+          >
+            <View style={styles.mobileMenuInner}>
+              {navItems.map((item) => navLink(item, { large: true }))}
+              {cta({ marginTop: 8, paddingHorizontal: 28, paddingVertical: 10 })}
+              <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={() => setMobileOpen(false)} style={styles.closeBtn}>
+                <Ionicons name="close" size={26} color={isDark ? '#D4D4D8' : '#4B5563'} />
+              </Pressable>
+            </View>
           </View>
         )}
       </View>
@@ -263,138 +214,121 @@ export default function VastuHeader({
 }
 
 const styles = StyleSheet.create({
+  // Web: pill navbar
   webHeaderOuter: {
     width: '100%',
-    borderBottomWidth: 1,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 10,
     zIndex: 999,
   },
-  webHeaderContainer: {
+  pill: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    height: 78,
     width: '100%',
-    maxWidth: 1200,
+    maxWidth: 1120, // the template's max-w-5xl, widened a little for six links
     alignSelf: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 9999,
+    // Tailwind "shadow"
+    boxShadow: '0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1)',
+  },
+  pillDark: {
+    boxShadow: '0 1px 3px 0 rgba(0,0,0,0.6)',
+    borderWidth: 1,
+    borderColor: '#27272A',
   },
   logoSection: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-  },
-  logoBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    borderWidth: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    gap: 8,
+    flexShrink: 0,
   },
   logoText: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '800',
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
   },
-  webCenterNavContainer: {
+  navRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 24,
-    borderWidth: 1,
-    padding: 3,
-    gap: 2,
+    flexShrink: 1,
+    gap: 24,
+    marginHorizontal: 20,
   },
-  webCenterNavBtn: {
+  navLink: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'transparent',
   },
-  webCenterNavBtnActive: {
-    borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
+  navLinkText: {
+    fontSize: 14,
+    fontWeight: '400',
+    transitionProperty: 'color',
+    transitionDuration: '150ms',
   },
-  webCenterNavBtnText: {
-    fontSize: 13,
+  navLinkTextLarge: {
+    fontSize: 18,
     fontWeight: '500',
   },
-  webRightSection: {
+  actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
+    flexShrink: 0,
   },
-  webThemeCycleBtn: {
+  iconBtn: {
     width: 32,
     height: 32,
-    borderRadius: 16,
+    borderRadius: 6,
     borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    transitionProperty: 'background-color',
+    transitionDuration: '150ms',
   },
-  webLangSelectorCompact: {
-    borderWidth: 1,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  webLangText: {
-    fontSize: 10.5,
+  langText: {
+    fontSize: 12,
     fontWeight: '700',
   },
-  webGetStartedBtn: {
-    flexDirection: 'row',
+  cta: {
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderRadius: 9999,
     alignItems: 'center',
-    gap: 10,
-    paddingLeft: 18,
-    paddingRight: 6,
-    paddingVertical: 6,
-    borderRadius: 24,
+    transitionProperty: 'background-color',
+    transitionDuration: '150ms',
   },
-  webGetStartedText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  webArrowCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  webHeaderMenuBtn: {
-    borderWidth: 1,
-    padding: 4,
-    borderRadius: 6,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  webMobileDrawer: {
-    borderTopWidth: 1,
-    padding: 16,
-    width: '100%',
-  },
-  webMobileLink: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    marginBottom: 4,
-  },
-  webMobileLinkText: {
-    fontSize: 14.5,
+  ctaText: {
+    fontSize: 14,
     fontWeight: '500',
+  },
+  menuBtn: {
+    padding: 2,
+  },
+  mobileMenu: {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    height: '100%',
+    overflow: 'hidden',
+    zIndex: 1000,
+    backdropFilter: 'blur(8px)',
+    WebkitBackdropFilter: 'blur(8px)',
+    transitionProperty: 'width',
+    transitionDuration: '300ms',
+  },
+  mobileMenuInner: {
+    flex: 1,
+    minWidth: 260,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 28,
+  },
+  closeBtn: {
+    marginTop: 4,
+    padding: 4,
   },
 
   // App native styles (Unchanged)

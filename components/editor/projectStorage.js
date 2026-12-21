@@ -27,7 +27,18 @@ export function normalizeLoadedLayout(layout) {
   const next = { ...layout };
   for (const key of LAYOUT_LISTS) if (!Array.isArray(next[key])) next[key] = [];
   // Projects from before wall thickness was stored in inches kept it in feet only.
-  next.walls = next.walls.map((w) => (w.thicknessInches === undefined ? { ...w, thicknessInches: feetToInches(w.thickness) } : w));
+  const inchWalls = (walls) => walls.map((w) => (w.thicknessInches === undefined ? { ...w, thicknessInches: feetToInches(w.thickness) } : w));
+  next.walls = inchWalls(next.walls);
+  // Floors other than the active one keep their geometry on the floor record.
+  if (Array.isArray(next.floors)) {
+    next.floors = next.floors.map((f) => {
+      if (!f || f.id === next.activeFloorId || !f.data) return f;
+      const data = { ...f.data };
+      for (const key of LAYOUT_LISTS) if (!Array.isArray(data[key])) data[key] = [];
+      data.walls = inchWalls(data.walls);
+      return { ...f, data };
+    });
+  }
   next.plot = { ...next.plot, boundaryWalls: getPlotWallThicknesses(next) };
   return next;
 }

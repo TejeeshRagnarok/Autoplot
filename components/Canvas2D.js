@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions, ScrollVi
 import { lightTheme as staticTheme } from '../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { getPlotWallBorderStyle } from './editor/siteGeometry';
-import { exportAsPDF, generateLayoutSVG, getSvgSheetSize, PLAN_VIEW } from './editor/exportUtils';
+import { exportProjectPDF, generateLayoutSVG, getSvgSheetSize, PLAN_VIEW } from './editor/exportUtils';
 import { generateStructuredLayoutFromState } from './editor/layoutBridge';
 
 export default function Canvas2D({ language, state, theme: propTheme, onOpenEditor, layoutData }) {
@@ -1662,14 +1662,15 @@ export default function Canvas2D({ language, state, theme: propTheme, onOpenEdit
             <TouchableOpacity
               style={[styles.editLayoutBtn, { marginLeft: 8 }]}
               onPress={async () => {
-                const ok = await exportAsPDF(layoutData || generateStructuredLayoutFromState(state), 'ft-in', planView);
+                // Every floor of the building, one page each.
+                const ok = await exportProjectPDF(layoutData || generateStructuredLayoutFromState(state), 'ft-in', planView);
                 if (!ok) alert(isTe ? "PDF సృష్టించడం సాధ్యం కాలేదు." : "The PDF could not be created. Please try again.");
               }}
               activeOpacity={0.8}
             >
               <Ionicons name="download-outline" size={13} color="#FFFFFF" style={{ marginRight: 5 }} />
               <Text style={styles.editLayoutBtnText}>
-                {isTe ? "PDF డౌన్‌లోడ్" : "Download PDF"}
+                {isTe ? "PDF డౌన్‌లోడ్" : "Download PDF"}{(layoutData?.floors?.length || 0) > 1 ? ` (${layoutData.floors.length} ${isTe ? 'అంతస్తులు' : 'floors'})` : ''}
               </Text>
             </TouchableOpacity>
           </View>

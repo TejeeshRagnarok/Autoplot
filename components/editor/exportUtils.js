@@ -16,7 +16,8 @@ import { getPlotRect, getPlotWallPolygons, getRoadBands } from './siteGeometry.j
 import { getStaircaseBounds } from './staircaseGeometry.js';
 import { entityBounds } from './cadGeometry.js';
 import { getPlotDimensionMeta } from './layoutModel.js';
-import { buildJpegPdf } from './pdfWriter.js';
+import { buildJpegPdf, buildMultiPageJpegPdf } from './pdfWriter.js';
+import { getFloors, getFloorData, getFloorLayout, floorRoomArea, listStairConnections } from './floors.js';
 import { furnitureSvg } from './furnitureSvg.js';
 
 /** Layers of the 2D Plan drawing. Pass with any grid, label, or path toggles applied. */
@@ -412,6 +413,7 @@ export function generateLayoutSVG(layout, unit = 'ft-in', view = {}) {
           .txt-title { font-family: 'Segoe UI', Arial, sans-serif; font-size: 16px; font-weight: 800; fill: #070262; }
           .txt-meta { font-family: 'Segoe UI', Arial, sans-serif; font-size: 11px; fill: #64748B; }
           .txt-bold { font-family: 'Segoe UI', Arial, sans-serif; font-size: 11px; font-weight: 700; fill: #1E293B; }
+          .txt-floor { font-family: 'Segoe UI', Arial, sans-serif; font-size: 12px; font-weight: 800; fill: #B45309; letter-spacing: 0.3px; }
         </style>
       </defs>
 
@@ -433,8 +435,12 @@ export function generateLayoutSVG(layout, unit = 'ft-in', view = {}) {
         <line x1="${plotW * scale * 0.75}" y1="0" x2="${plotW * scale * 0.75}" y2="64" stroke="#CBD5E1" stroke-width="1"/>
 
         <!-- Project & Client -->
+        ${layout.floorName ? `
+        <text x="16" y="21" class="txt-title">${xmlText(layout.title || 'AUTOPLOT ARCHITECTURAL PLAN')}</text>
+        <text x="16" y="38" class="txt-floor">${xmlText(layout.floorName.toUpperCase())} · Level +${xmlText(formatMeasurement(Number(layout.floorInfo?.elevation) || 0, unit))}</text>
+        <text x="16" y="54" class="txt-meta">Client: <tspan class="txt-bold">${xmlText(layout.ownerName || 'Client')}</tspan> | Facing: <tspan class="txt-bold">${xmlText(layout.plot?.facing || 'North')}</tspan></text>` : `
         <text x="16" y="24" class="txt-title">${xmlText(layout.title || 'AUTOPLOT ARCHITECTURAL PLAN')}</text>
-        <text x="16" y="44" class="txt-meta">Client: <tspan class="txt-bold">${xmlText(layout.ownerName || 'Client')}</tspan> | Facing: <tspan class="txt-bold">${xmlText(layout.plot?.facing || 'North')}</tspan></text>
+        <text x="16" y="44" class="txt-meta">Client: <tspan class="txt-bold">${xmlText(layout.ownerName || 'Client')}</tspan> | Facing: <tspan class="txt-bold">${xmlText(layout.plot?.facing || 'North')}</tspan></text>`}
 
         <!-- Plot Dimensions -->
         <text x="${plotW * scale * 0.5 + 16}" y="24" class="txt-bold">Plot: ${formatMeasurement(plotW, unit)} × ${formatMeasurement(plotL, unit)}</text>
@@ -459,7 +465,7 @@ export function exportAsSVG(layout, unit = 'ft-in', view = {}) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${fileBaseName(layout)}.svg`;
+    link.download = `${floorFileName(layout)}.svg`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -487,8 +493,12 @@ export function getRasterScale(sheet, dpi = PDF_DPI) {
 
 /** Draw the layout onto a white canvas at the given resolution. */
 function rasterizeLayout(layout, unit, pixelScale, view) {
+  return rasterizeSvg(generateLayoutSVG(layout, unit, view), pixelScale);
+}
+
+/** Draw any sheet SVG (with a viewBox) onto a white canvas. */
+function rasterizeSvg(svg, pixelScale) {
   return new Promise((resolve, reject) => {
-    const svg = generateLayoutSVG(layout, unit, view);
     const sheet = getSvgSheetSize(svg);
     const scale = pixelScale ?? getRasterScale(sheet);
     const width = Math.round(sheet.width * scale);
@@ -548,9 +558,9 @@ export async function exportAsPDF(layout, unit = 'ft-in', view = {}) {
       pixelHeight: canvas.height,
       pageWidthPt: sheet.width * PT_PER_PX,
       pageHeightPt: sheet.height * PT_PER_PX,
-      title: layout.title || 'AutoPlot Layout',
+      title: layout.floorName ? `${layout.title || 'AutoPlot Layout'} — ${layout.floorName}` : (layout.title || 'AutoPlot Layout'),
     });
-    downloadBlob(new Blob([pdf], { type: 'application/pdf' }), `${fileBaseName(layout)}.pdf`);
+    downloadBlob(new Blob([pdf], { type: 'application/pdf' }), `${floorFileName(layout)}.pdf`);
     return true;
   } catch (err) {
     console.error('Error exporting PDF:', err);
@@ -565,19 +575,158 @@ export async function exportAsPNG(layout, unit = 'ft-in', view = {}) {
   if (typeof document === 'undefined') return;
   try {
     const { canvas } = await rasterizeLayout(layout, unit, 2, view);
-    downloadBlob(await canvasToBlob(canvas, 'image/png'), `${fileBaseName(layout)}.png`);
+    downloadBlob(await canvasToBlob(canvas, 'image/png'), `${floorFileName(layout)}.png`);
   } catch (err) {
     console.error('Error exporting PNG:', err);
   }
 }
 
+/** File name for one floor: "<project>-first-floor". */
+export const floorFileName = (layout) => (layout.floorName
+  ? `${fileBaseName(layout)}-${String(layout.floorName).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`
+  : fileBaseName(layout));
+
+/** Export one floor (or a single-floor layout) as a JPG image. */
+export async function exportAsJPG(layout, unit = 'ft-in', view = {}) {
+  if (typeof document === 'undefined') return false;
+  try {
+    const { canvas } = await rasterizeLayout(layout, unit, 2, view);
+    downloadBlob(await canvasToBlob(canvas, 'image/jpeg', 0.92), `${floorFileName(layout)}.jpg`);
+    return true;
+  } catch (err) {
+    console.error('Error exporting JPG:', err);
+    return false;
+  }
+}
+
+/** A PDF page from a sheet SVG, sized so 20 px/ft drawings print true at 1:50. */
+async function sheetToPdfPage(svg) {
+  const { canvas, sheet } = await rasterizeSvg(svg);
+  const jpegBlob = await canvasToBlob(canvas, 'image/jpeg', 0.95);
+  return {
+    jpeg: new Uint8Array(await jpegBlob.arrayBuffer()),
+    pixelWidth: canvas.width,
+    pixelHeight: canvas.height,
+    pageWidthPt: sheet.width * PT_PER_PX,
+    pageHeightPt: sheet.height * PT_PER_PX,
+  };
+}
+
+const fmtFt = (v, unit) => formatMeasurement(Number(v) || 0, unit);
+
 /**
- * Trigger clean browser print preview
+ * Cover sheet for a floor-wise drawing package: project data, the floor
+ * schedule (levels, heights, areas, notes), staircase connections and the
+ * sheet index.
  */
-export function printLayoutPlan(layout, unit = 'ft-in', view = {}) {
+export function generateFloorScheduleSVG(layout, unit = 'ft-in') {
+  const floors = getFloors(layout);
+  const W = 1400;
+  const rowH = 30;
+  const col = [40, 90, 330, 470, 600, 730, 850, 980, 1110];
+  const heads = ['#', 'Floor', 'Level', 'Floor-to-floor', 'Ceiling', 'Slab', 'Rooms', 'Room area', 'Notes'];
+  let y = 222;
+  let rows = '';
+  [...floors].reverse().forEach((f) => {
+    const idx = floors.indexOf(f);
+    const d = getFloorData(layout, f.id);
+    const cells = [
+      f.shortName || String(idx), f.name, `+${fmtFt(f.elevation, unit)}`, fmtFt(f.floorHeight, unit), fmtFt(f.ceilingHeight, unit),
+      fmtFt(f.slabThickness, unit), String(d.rooms.length), formatArea(floorRoomArea(d), unit), (f.notes || '').slice(0, 40),
+    ];
+    rows += `<rect x="30" y="${y - 20}" width="${W - 60}" height="${rowH}" fill="${idx % 2 ? '#F8FAFC' : '#FFFFFF'}"/>`;
+    cells.forEach((c, i) => { rows += `<text x="${col[i]}" y="${y}" class="cell">${xmlText(c)}</text>`; });
+    y += rowH;
+  });
+  const conns = listStairConnections(layout);
+  let stairs = '';
+  let sy = y + 70;
+  if (conns.length) {
+    conns.forEach((c) => {
+      const status = !c.partner ? 'Not yet placed on the upper floor' : (c.alignment.aligned ? 'Aligned' : `Differs: ${c.alignment.differences.join(', ')}`);
+      stairs += `<text x="40" y="${sy}" class="cell">${xmlText(`${c.stair.label || 'Staircase'}: ${c.from.name} → ${c.to.name} — ${status}`)}</text>`;
+      sy += 26;
+    });
+  } else {
+    stairs = `<text x="40" y="${sy}" class="cell muted">No staircase connections defined.</text>`;
+    sy += 26;
+  }
+  let idxY = sy + 70;
+  let index = `<text x="40" y="${idxY}" class="cell">Sheet 1 — Cover &amp; floor schedule</text>`;
+  floors.forEach((f, i) => { idxY += 26; index += `<text x="40" y="${idxY}" class="cell">${xmlText(`Sheet ${i + 2} — ${f.name} plan`)}</text>`; });
+  const H = idxY + 80;
+  return `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" height="100%" style="background-color: #FFFFFF;">
+      <defs><style>
+        .h1 { font-family: 'Segoe UI', Arial, sans-serif; font-size: 30px; font-weight: 800; fill: #070262; }
+        .h2 { font-family: 'Segoe UI', Arial, sans-serif; font-size: 17px; font-weight: 800; fill: #0F172A; }
+        .meta { font-family: 'Segoe UI', Arial, sans-serif; font-size: 14px; fill: #475569; }
+        .head { font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; font-weight: 700; fill: #FFFFFF; }
+        .cell { font-family: 'Segoe UI', Arial, sans-serif; font-size: 14px; fill: #1E293B; }
+        .muted { fill: #94A3B8; }
+      </style></defs>
+      <rect x="10" y="10" width="${W - 20}" height="${H - 20}" fill="none" stroke="#0F172A" stroke-width="2"/>
+      <text x="40" y="70" class="h1">${xmlText(layout.title || 'AutoPlot Residence')}</text>
+      <text x="40" y="100" class="meta">Client: ${xmlText(layout.ownerName || 'Client')} · Plot ${xmlText(fmtFt(layout.plot?.width, unit))} × ${xmlText(fmtFt(layout.plot?.length, unit))} · Facing ${xmlText(layout.plot?.facing || 'North')} · ${floors.length} floor${floors.length === 1 ? '' : 's'} · ${xmlText(new Date().toLocaleDateString())}</text>
+      <text x="40" y="152" class="h2">FLOOR SCHEDULE</text>
+      <rect x="30" y="170" width="${W - 60}" height="${rowH}" fill="#0F172A"/>
+      ${heads.map((h, i) => `<text x="${col[i]}" y="190" class="head">${h}</text>`).join('')}
+      ${rows}
+      <text x="40" y="${y + 40}" class="h2">STAIRCASE CONNECTIONS</text>
+      ${stairs}
+      <text x="40" y="${sy + 40}" class="h2">SHEET INDEX</text>
+      ${index}
+    </svg>`;
+}
+
+/**
+ * Every floor (bottom to top) as one multi-page PDF, each page titled with its
+ * floor. With `withCover`, a cover sheet with the floor schedule comes first
+ * (the floor-wise drawing package).
+ */
+export async function exportFloorsPDF(layout, unit = 'ft-in', view = {}, { withCover = false } = {}) {
+  if (typeof document === 'undefined' || !layout) return false;
+  try {
+    const pages = [];
+    if (withCover) pages.push(await sheetToPdfPage(generateFloorScheduleSVG(layout, unit)));
+    for (const f of getFloors(layout)) {
+      pages.push(await sheetToPdfPage(generateLayoutSVG(getFloorLayout(layout, f.id), unit, view)));
+    }
+    const pdf = buildMultiPageJpegPdf({ pages, title: `${layout.title || 'AutoPlot Layout'}${withCover ? ' — Drawing package' : ' — All floors'}` });
+    downloadBlob(new Blob([pdf], { type: 'application/pdf' }), `${fileBaseName(layout)}-${withCover ? 'drawing-package' : 'all-floors'}.pdf`);
+    return true;
+  } catch (err) {
+    console.error('Error exporting floors PDF:', err);
+    return false;
+  }
+}
+
+/**
+ * The whole project as one PDF: every floor on its own page (Ground floor
+ * first) when the building has several floors, else the single plan.
+ * Used by the 2D Plan and PDF Report screens.
+ */
+export async function exportProjectPDF(layout, unit = 'ft-in', view = {}) {
+  if (getFloors(layout).length > 1) return exportFloorsPDF(layout, unit, view);
+  return exportAsPDF(layout, unit, view);
+}
+
+/** Print every floor, one floor per printed page. */
+export function printProjectPlan(layout, unit = 'ft-in', view = {}) {
+  const floors = getFloors(layout);
+  if (floors.length < 2) return printLayoutPlan(layout, unit, view);
+  return printLayoutPlan(layout, unit, view, floors.map((f) => generateLayoutSVG(getFloorLayout(layout, f.id), unit, view)));
+}
+
+/**
+ * Trigger clean browser print preview. `sheets` (SVG strings) prints several
+ * sheets, one per page.
+ */
+export function printLayoutPlan(layout, unit = 'ft-in', view = {}, sheets = null) {
   if (typeof window === 'undefined') return;
   try {
-    const svgContent = generateLayoutSVG(layout, unit, view);
+    const svgContent = (sheets || [generateLayoutSVG(layout, unit, view)])
+      .map((svg) => `<div class="print-container">${svg}</div>`).join('');
     const printWindow = window.open('', '_blank', 'width=1000,height=800');
     if (!printWindow) {
       alert('Please allow popups to open print preview.');
@@ -592,14 +741,13 @@ export function printLayoutPlan(layout, unit = 'ft-in', view = {}) {
           <style>
             @page { size: landscape; margin: 10mm; }
             body { margin: 0; padding: 20px; font-family: sans-serif; display: flex; justify-content: center; align-items: center; }
-            .print-container { width: 100%; max-width: 95vw; }
+            .print-container { width: 100%; max-width: 95vw; page-break-after: always; break-after: page; }
+            .print-container:last-child { page-break-after: auto; break-after: auto; }
             svg { width: 100%; height: auto; max-height: 90vh; }
           </style>
         </head>
         <body>
-          <div class="print-container">
-            ${svgContent}
-          </div>
+          ${svgContent}
           <script>
             window.onload = function() {
               setTimeout(function() {

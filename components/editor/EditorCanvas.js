@@ -130,17 +130,22 @@ export default function EditorCanvas({
   toolParams = {},
   notice = null,
   onNotice,
+  initialViewport = null, // this floor's saved zoom / pan; null fits the plot to the screen
+  onViewportChange, // reports zoom / pan so the floor's workspace can be restored later
 }) {
   const containerRef = useRef(null);
   const dimInputRef = useRef(null);
   const roomDimInputRef = useRef(null);
 
   // Viewport transformation: scale (px per foot), pan offset (px)
-  const [viewport, setViewport] = useState({
+  const [viewport, setViewport] = useState(() => initialViewport || {
     scale: 18, // 18px per foot default
     panX: 120,
     panY: 80,
   });
+  useEffect(() => {
+    if (onViewportChange) onViewportChange(viewport);
+  }, [viewport]);
 
   const [mouseWorldPos, setMouseWorldPos] = useState({ x: 0, y: 0 });
 
@@ -380,7 +385,8 @@ export default function EditorCanvas({
   }, [layout]);
 
   useEffect(() => {
-    // Initial auto-fit
+    // A floor opened before comes back where it was left; otherwise fit the plot.
+    if (initialViewport) return undefined;
     const timer = setTimeout(fitToScreen, 100);
     return () => clearTimeout(timer);
   }, []);

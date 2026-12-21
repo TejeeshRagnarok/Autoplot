@@ -62,6 +62,10 @@ import {
 } from './cadCommands';
 import { selectionFromItems, selectionItems } from './selectionModel';
 import { entityArea, entityLength } from './cadGeometry';
+import {
+  chainElevations, findConnectedStair, floorRoomArea, getActiveFloor, getFloor, getFloorData, getFloors,
+  matchConnectedStair, setStairDestination, stairAlignment, syncConnectedStair, updateFloorProps,
+} from './floors';
 
 const ROOM_TYPES = ['Bedroom', 'Living', 'Kitchen', 'Dining', 'Bathroom', 'Pooja', 'Store', 'Study', 'Balcony', 'Other'];
 
@@ -1022,6 +1026,8 @@ export default function EditorRightPanel({
           </View>
         )}
 
+        {renderStairConnection(stair, applyStair)}
+
         {/* Site-resize constraints */}
         <Text style={styles.subHeading}>Resize Behaviour</Text>
         {renderChoice(
@@ -1044,6 +1050,169 @@ export default function EditorRightPanel({
         )}
 
         {renderActions(stair.isLocked)}
+      </View>
+    );
+  };
+
+  // ---------------------------------------------------------
+  // FLOORS
+  // ---------------------------------------------------------
+  const floorName = (id) => getFloor(layout, id)?.name || 'another floor';
+
+  /** Staircase continuity: where this staircase leads and whether the other end matches. */
+  const renderStairConnection = (stair, applyStair) => {
+    const floors = getFloors(layout);
+    if (floors.length < 2 && !stair.connectsToFloorId && !stair.connectsFromFloorId) {
+      return (
+        <View>
+          <Text style={styles.subHeading}>Floor Connection</Text>
+          <Text style={styles.hintText}>Add a floor (Floors panel, bottom left) to connect this staircase to the floor above.</Text>
+        </View>
+      );
+    }
+    const active = getActiveFloor(layout);
+    const partner = findConnectedStair(layout, stair);
+    const align = partner ? stairAlignment(stair, partner.stair) : null;
+    const otherId = stair.connectsToFloorId || stair.connectsFromFloorId;
+    const commit = (res) => {
+      if (res.reason) { notify(res.reason); return; }
+      updateLayoutAndRecord(res.layout);
+      const fresh = res.layout.staircases.find((s2) => s2.id === stair.id);
+      if (fresh) onSelectElement({ type: 'staircase', data: fresh });
+    };
+    const status = !otherId ? null
+      : !partner ? { color: '#B45309', icon: 'alert-circle-outline', text: `Not placed on ${floorName(otherId)} yet.` }
+        : align.aligned ? { color: '#047857', icon: 'checkmark-circle-outline', text: `Aligned with the staircase on ${floorName(otherId)}.` }
+          : { color: '#B45309', icon: 'git-compare-outline', text: `Differs from ${floorName(otherId)}: ${align.differences.join(', ')}${align.differences.includes('position') ? ` (offset ${formatMeasurement(Math.abs(align.dx), unit)}, ${formatMeasurement(Math.abs(align.dy), unit)})` : ''}.` };
+    const stairRise = Number(stair.floorHeight) || 0;
+    const floorRise = Number(active?.floorHeight) || 0;
+    return (
+      <View>
+        <Text style={styles.subHeading}>Floor Connection</Text>
+        {stair.connectsFromFloorId ? (
+          <View style={styles.statBox}>
+            <View style={styles.rowBetween}>
+              <Text style={styles.statLabel}>Arrives from</Text>
+              <Text style={styles.statValue}>{floorName(stair.connectsFromFloorId)}</Text>
+            </View>
+          </View>
+        ) : (
+          <>
+            <View style={styles.statBox}>
+              <View style={styles.rowBetween}>
+                <Text style={styles.statLabel}>Starts on</Text>
+                <Text style={styles.statValue}>{active?.name}</Text>
+              </View>
+            </View>
+            <Text style={styles.inputLabel}>Leads to</Text>
+            {renderChoice(
+              [{ value: '', label: 'Not connected' }, ...floors.filter((f) => f.id !== active?.id).map((f) => ({ value: f.id, label: f.name }))],
+              stair.connectsToFloorId || '',
+              (v) => commit(setStairDestination(layout, stair.id, v || null)),
+              `st-dest-${stair.id}`
+            )}
+          </>
+        )}
+        {status && (
+          <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start', marginBottom: 8 }}>
+            <Ionicons name={status.icon} size={14} color={status.color} style={{ marginTop: 1 }} />
+            <Text style={{ fontSize: 11, color: status.color, flex: 1, lineHeight: 15 }}>{status.text}</Text>
+          </View>
+        )}
+        {otherId && (!partner || !align.aligned) && (
+          <TouchableOpacity style={styles.secondaryBtn} onPress={() => {
+            const res = syncConnectedStair(layout, stair.id);
+            commit(res);
+            if (!res.reason) notify(res.created ? `Staircase placed on ${floorName(otherId)} at the same position.` : `The staircase on ${floorName(otherId)} now matches this one.`);
+          }}>
+            <Ionicons name="arrow-redo-outline" size={14} color="#2563EB" />
+            <Text style={styles.secondaryBtnText}>{partner ? `Update ${floorName(otherId)} staircase to match` : `Place it on ${floorName(otherId)}`}</Text>
+          </TouchableOpacity>
+        )}
+        {partner && !align.aligned && (
+          <TouchableOpacity style={[styles.secondaryBtn, { marginTop: 6 }]} onPress={() => commit(matchConnectedStair(layout, stair.id))}>
+            <Ionicons name="arrow-undo-outline" size={14} color="#2563EB" />
+            <Text style={styles.secondaryBtnText}>Match the {floorName(otherId)} staircase</Text>
+          </TouchableOpacity>
+        )}
+        {!stair.connectsFromFloorId && floorRise > 0 && Math.abs(stairRise - floorRise) > 0.01 && (
+          <View style={{ marginTop: 8 }}>
+            <Text style={styles.hintText}>
+              {`This staircase rises ${formatMeasurement(stairRise, unit)}; ${active?.name} is ${formatMeasurement(floorRise, unit)} floor to floor.`}
+            </Text>
+            <TouchableOpacity style={[styles.secondaryBtn, { marginTop: 4 }]} onPress={() => applyStair({ floorHeight: floorRise }, 'floorHeight')}>
+              <Ionicons name="resize-outline" size={14} color="#2563EB" />
+              <Text style={styles.secondaryBtnText}>Rise {formatMeasurement(floorRise, unit)}</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+        {otherId && <Text style={[styles.hintText, { marginTop: 6 }]}>Editing this staircase never changes the other floor; use the buttons above to bring them in line.</Text>}
+      </View>
+    );
+  };
+
+  /** Properties of one floor: name, levels and heights, notes. */
+  const renderFloorInspector = (floor) => {
+    if (!floor) return renderPlotInspector();
+    const floors = getFloors(layout);
+    const index = floors.findIndex((f) => f.id === floor.id);
+    const data = getFloorData(layout, floor.id);
+    const setProp = (patch) => updateLayoutAndRecord(updateFloorProps(layout, floor.id, patch));
+    const lengthField = (field, label, min = 0) => (
+      <View style={[styles.inputGroup, { flex: 1 }]}>
+        <Text style={styles.inputLabel}>{label}</Text>
+        <MeasureInput style={styles.textInput} value={Number(floor[field]) || 0} unit={unit} min={min} onCommit={(v) => setProp({ [field]: v })} />
+      </View>
+    );
+    const tooTall = (Number(floor.ceilingHeight) || 0) + (Number(floor.slabThickness) || 0) > (Number(floor.floorHeight) || 0) + 1e-6;
+    return (
+      <View key={`inspector-floor-${floor.id}`} style={styles.inspectorContent}>
+        <View style={styles.elemHeader}>
+          <Ionicons name="layers" size={18} color="#2563EB" />
+          <Text style={styles.elemTitle}>Floor Properties</Text>
+        </View>
+
+        <View style={styles.rowTwo}>
+          <View style={[styles.inputGroup, { flex: 2 }]}>
+            <Text style={styles.inputLabel}>Floor name</Text>
+            <TextField style={styles.textInput} value={floor.name} onCommit={(v) => v.trim() && setProp({ name: v })} />
+          </View>
+          <View style={[styles.inputGroup, { flex: 1 }]}>
+            <Text style={styles.inputLabel}>Short</Text>
+            <TextField style={styles.textInput} value={floor.shortName || ''} onCommit={(v) => setProp({ shortName: v.trim().slice(0, 4) })} />
+          </View>
+        </View>
+
+        <View style={styles.rowTwo}>
+          {lengthField('elevation', 'Floor level (elevation)', -50)}
+          {lengthField('floorHeight', 'Floor-to-floor height', 6)}
+        </View>
+        <View style={styles.rowTwo}>
+          {lengthField('ceilingHeight', 'Ceiling height', 6)}
+          {lengthField('slabThickness', 'Slab thickness', 0)}
+        </View>
+        {tooTall && (
+          <Text style={[styles.hintText, { color: '#B45309' }]}>Ceiling height plus slab is more than the floor-to-floor height.</Text>
+        )}
+        {index < floors.length - 1 && (
+          <TouchableOpacity style={[styles.secondaryBtn, { marginBottom: 10 }]} onPress={() => updateLayoutAndRecord({ ...layout, floors: chainElevations(floors) })}>
+            <Ionicons name="git-network-outline" size={14} color="#2563EB" />
+            <Text style={styles.secondaryBtnText}>Set the levels above from floor-to-floor heights</Text>
+          </TouchableOpacity>
+        )}
+
+        <View style={styles.inputGroup}>
+          <Text style={styles.inputLabel}>Notes</Text>
+          <TextField style={[styles.textInput, { height: 64, paddingTop: 6, textAlignVertical: 'top' }]} multiline value={floor.notes || ''} onCommit={(v) => setProp({ notes: v })} />
+        </View>
+
+        <View style={styles.statBox}>
+          <View style={styles.rowBetween}><Text style={styles.statLabel}>Rooms</Text><Text style={styles.statValue}>{data.rooms.length}</Text></View>
+          <View style={styles.rowBetween}><Text style={styles.statLabel}>Room area</Text><Text style={styles.statValue}>{formatArea(floorRoomArea(data), unit)}</Text></View>
+          <View style={styles.rowBetween}><Text style={styles.statLabel}>Walls / doors / windows</Text><Text style={styles.statValue}>{`${data.walls.length} / ${data.doors.length} / ${data.windows.length}`}</Text></View>
+          <View style={styles.rowBetween}><Text style={styles.statLabel}>Staircases</Text><Text style={styles.statValue}>{data.staircases.length}</Text></View>
+        </View>
+        <Text style={[styles.hintText, { marginTop: 6 }]}>Floor {index === 0 ? 'G (the base of the building)' : index}. Rooms, walls and openings on each floor are edited separately; the plot and setbacks are shared.</Text>
       </View>
     );
   };
@@ -1360,6 +1529,8 @@ export default function EditorRightPanel({
             isPlotDimension(selectedElement.data?.id) ? renderDimensionInspector(selectedElement.data) : renderUserDimensionInspector(selectedElement.data)
           ) : selectedElement.type === 'staircase' ? (
             renderStaircaseInspector(selectedElement.data)
+          ) : selectedElement.type === 'floor' ? (
+            renderFloorInspector(getFloor(layout, selectedElement.data?.id))
           ) : (
             renderPlotInspector()
           )

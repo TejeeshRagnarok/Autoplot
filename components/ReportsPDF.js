@@ -5,7 +5,7 @@ import { NAKSHATRAS, calculateTaraBalam, getPadamFromVarga, checkAyaVyayaYoni, g
 import { Ionicons } from '@expo/vector-icons';
 import VastuFooter from './VastuFooter';
 import { getPlotWallBorderStyle, getPlotWallThicknesses } from './editor/siteGeometry';
-import { exportAsPDF, PLAN_VIEW, printLayoutPlan } from './editor/exportUtils';
+import { exportProjectPDF, PLAN_VIEW, printProjectPlan } from './editor/exportUtils';
 import { generateStructuredLayoutFromState } from './editor/layoutBridge';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -29,10 +29,11 @@ export default function ReportsPDF({ language, state, theme: propTheme, onOpenEd
 
   const exportLayout = layoutData || generateStructuredLayoutFromState(state);
 
-  const triggerPrint = () => printLayoutPlan(exportLayout, 'ft-in', PLAN_VIEW);
+  // Every floor of the building, one page each.
+  const triggerPrint = () => printProjectPlan(exportLayout, 'ft-in', PLAN_VIEW);
 
   const triggerDownload = async () => {
-    const ok = await exportAsPDF(exportLayout, 'ft-in', PLAN_VIEW);
+    const ok = await exportProjectPDF(exportLayout, 'ft-in', PLAN_VIEW);
     if (!ok) alert(isTe ? "PDF సృష్టించడం సాధ్యం కాలేదు." : "The PDF could not be created. Please try again.");
   };
 

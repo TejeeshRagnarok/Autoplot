@@ -198,7 +198,7 @@ export function boxSelect(layout, start, end, scale) {
 export function selectionItems(selected) {
   if (!selected) return [];
   if (selected.type === 'multi') return selected.data.items;
-  if (selected.type === 'plot' || selected.type === 'plotWall') return [];
+  if (selected.type === 'plot' || selected.type === 'plotWall' || selected.type === 'floor') return [];
   if (selected.type === 'dimension' && isPlotDimension(selected.data?.id)) return [];
   return selected.data?.id ? [{ type: selected.type, id: selected.data.id }] : [];
 }

@@ -12,10 +12,15 @@ import EditorToolStrip from './EditorToolStrip';
 import EditorCanvas from './EditorCanvas';
 import EditorRightPanel from './EditorRightPanel';
 import EditorStatusBar from './EditorStatusBar';
-import { HistoryManager } from './historyManager';
+import EditorFloorPanel from './EditorFloorPanel';
+import { FloorHistory } from './floorHistory';
 import { validateLayout } from './layoutValidation';
 import { saveProject, exportProjectJSON, SAVE_STATUS } from './projectStorage';
-import { EDITOR_VIEW, exportAsPDF, exportAsPNG, exportAsSVG, printLayoutPlan } from './exportUtils';
+import { EDITOR_VIEW, exportAsJPG, exportAsPDF, exportAsPNG, exportAsSVG, exportFloorsPDF, printLayoutPlan } from './exportUtils';
+import {
+  addFloor, carryUpperFloors, ensureFloors, getFloor, getFloorLayout, getFloors,
+  moveFloor, removeFloor, renameFloor, switchFloor, toGroundActive,
+} from './floors';
 import { cloneLayout, applySiteChange, getPlotDimensionMeta, getPlotWallData, resizePlotBoundary, describeOutsidePlot, DEFAULT_WALL_THICKNESS_IN } from './layoutModel';
 import { UNIT_TYPES } from './units';
 import { COLLECTIONS, copySelection, copyToClipboard, deleteSelection, insertCopies, joinSelection, makeTranslate, rectangularArray } from './cadCommands';
@@ -28,8 +33,25 @@ export default function LayoutEditor({
   onClose,
   theme,
 }) {
-  // Main layout state
-  const [layout, setLayout] = useState(() => cloneLayout(initialLayout));
+  // Main layout state. Every project has floors; the editor reopens on the
+  // floor that was being edited last time.
+  const [startLayout] = useState(() => {
+    const floored = ensureFloors(cloneLayout(initialLayout));
+    const last = floored?.lastActiveFloorId;
+    return last && getFloor(floored, last) ? switchFloor(floored, last) : floored;
+  });
+  const [layout, setLayout] = useState(startLayout);
+  // Every floor is its own workspace: { viewport, tool, selection } per floor id.
+  const workspacesRef = useRef(null);
+  if (!workspacesRef.current) {
+    workspacesRef.current = Object.fromEntries(getFloors(startLayout).map((f) => [f.id, { viewport: f.workspace?.viewport || null }]));
+  }
+  const workspaceOf = (id) => workspacesRef.current[id] || (workspacesRef.current[id] = {});
+  // The project as stored: Ground floor at the top level, each floor with its saved view.
+  const toSaved = (l) => {
+    const saved = toGroundActive(l);
+    return { ...saved, floors: getFloors(saved).map((f) => ({ ...f, workspace: { viewport: workspaceOf(f.id).viewport || null } })) };
+  };
   const [selectedElement, setSelectedElement] = useState(null);
   const [activeTool, setActiveTool] = useState('select');
   const [unit, setUnit] = useState(UNIT_TYPES.FT_IN);
@@ -61,11 +83,13 @@ export default function LayoutEditor({
 
   // Modals state
   const [exportModalVisible, setExportModalVisible] = useState(false);
+  const [exportFloorId, setExportFloorId] = useState(null); // floor the single-floor exports use
   const [validationModalVisible, setValidationModalVisible] = useState(false);
   const [resetConfirmVisible, setResetConfirmVisible] = useState(false);
 
   // Undo/Redo History Manager
-  const historyRef = useRef(new HistoryManager(initialLayout));
+  const historyRef = useRef(null);
+  if (!historyRef.current) historyRef.current = new FloorHistory(startLayout);
   const history = historyRef.current;
 
   // Validation issues calculated in real-time
@@ -85,6 +109,8 @@ export default function LayoutEditor({
       let freshData = null;
       if (type === 'plot') {
         freshData = layout.plot;
+      } else if (type === 'floor') {
+        freshData = getFloor(layout, data.id);
       } else if (type === 'plotWall') {
         freshData = getPlotWallData(layout, data.side);
       } else if (type === 'dimension' && data.axis) {
@@ -106,7 +132,7 @@ export default function LayoutEditor({
     setSaveStatus(SAVE_STATUS.UNSAVED);
     const timer = setTimeout(async () => {
       setSaveStatus(SAVE_STATUS.SAVING);
-      const ok = await saveProject(layout);
+      const ok = await saveProject(toSaved(layout));
       setSaveStatus(ok ? SAVE_STATUS.SAVED : SAVE_STATUS.FAILED);
     }, 1500);
 
@@ -123,10 +149,7 @@ export default function LayoutEditor({
       // Global Undo: Ctrl+Z / Cmd+Z
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
         e.preventDefault();
-        if (history.canUndo()) {
-          const prev = history.undo();
-          setLayout(prev);
-        }
+        handleUndo();
         return;
       }
 
@@ -134,10 +157,7 @@ export default function LayoutEditor({
       if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && e.shiftKey) ||
           ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y')) {
         e.preventDefault();
-        if (history.canRedo()) {
-          const next = history.redo();
-          setLayout(next);
-        }
+        handleRedo();
         return;
       }
 
@@ -270,15 +290,73 @@ export default function LayoutEditor({
   // Explicit Save Action
   const handleManualSave = async () => {
     setSaveStatus(SAVE_STATUS.SAVING);
-    const ok = await saveProject(layout);
+    const ok = await saveProject(toSaved(layout));
     setSaveStatus(ok ? SAVE_STATUS.SAVED : SAVE_STATUS.FAILED);
   };
 
+  // ----- Floors -----
+  // Each floor has its own undo/redo (see floorHistory.js). Changes to the
+  // building's floors are steps on the floor you are on; switching floors and
+  // view toggles are not undo steps.
+  const [floorToDelete, setFloorToDelete] = useState(null);
+
+  const commitFloors = (next, { clearSelection = false } = {}) => {
+    if (!next || next === layout) return;
+    history.pushState(next);
+    setLayout(next);
+    if (clearSelection) {
+      setSelectedElement(null);
+      setActiveTool('select');
+    }
+  };
+  // Opening another floor: save this floor, leave its workspace (remembering
+  // tool and selection; zoom / pan is tracked by the canvas), and open the other
+  // floor's own workspace with only its drawing. Not an undo step.
+  const handleSwitchFloor = (id) => {
+    if (id === layout.activeFloorId) return;
+    Object.assign(workspaceOf(layout.activeFloorId), { tool: activeTool, selection: selectionItems(selectedElement) });
+    const next = switchFloor(layout, id);
+    history.setCurrent(next);
+    setLayout(next);
+    const ws = workspaceOf(id);
+    setActiveTool(ws.tool && ws.tool !== 'pan' ? ws.tool : 'select');
+    setSelectedElement(ws.selection?.length ? selectionFromItems(next, ws.selection) : null);
+    setSaveStatus(SAVE_STATUS.SAVING);
+    saveProject(toSaved(next)).then((ok) => setSaveStatus(ok ? SAVE_STATUS.SAVED : SAVE_STATUS.FAILED));
+  };
+  const handleAddFloor = (mode, baseFloorId) => {
+    Object.assign(workspaceOf(layout.activeFloorId), { tool: activeTool, selection: selectionItems(selectedElement) });
+    const res = addFloor(layout, { mode, baseFloorId: baseFloorId || layout.activeFloorId });
+    // One step on the new floor: undo there removes the (untouched) floor again.
+    commitFloors(switchFloor(res.layout, res.floor.id), { clearSelection: true });
+    const how = mode === 'blank' ? 'with a blank layout' : mode === 'copy' ? `as a copy of ${getFloor(layout, baseFloorId)?.name}` : `with the footprint of ${getFloor(layout, baseFloorId)?.name}`;
+    showNotice(`${res.floor.name} added at +${res.floor.elevation}' ${how}. You are now editing it.`);
+  };
+  const handleMoveFloor = (id, dir) => {
+    const res = moveFloor(layout, id, dir);
+    if (res.reason) showNotice(res.reason);
+    else commitFloors(res.layout);
+  };
+  const handleConfirmDeleteFloor = () => {
+    const res = removeFloor(layout, floorToDelete);
+    setFloorToDelete(null);
+    if (res.reason) { showNotice(res.reason); return; }
+    commitFloors(res.layout, { clearSelection: true });
+  };
+  const handleOpenFloorProperties = (id) => {
+    setSelectedElement({ type: 'floor', data: getFloor(layout, id) });
+    setPropertiesOpen(true);
+  };
+
   // Undo Handler
+  const reportMergeConflicts = () => {
+    if (history.lastConflicts) showNotice('Parts changed later on another floor were left as they are.');
+  };
   const handleUndo = () => {
     if (history.canUndo()) {
       const prev = history.undo();
       setLayout(prev);
+      reportMergeConflicts();
     }
   };
 
@@ -287,6 +365,7 @@ export default function LayoutEditor({
     if (history.canRedo()) {
       const next = history.redo();
       setLayout(next);
+      reportMergeConflicts();
     }
   };
 
@@ -300,7 +379,7 @@ export default function LayoutEditor({
   // Reset to original generated layout
   const handleConfirmReset = () => {
     if (originalGeneratedLayout) {
-      const resetLayout = cloneLayout(originalGeneratedLayout);
+      const resetLayout = carryUpperFloors(cloneLayout(originalGeneratedLayout), toGroundActive(layout));
       history.reset(resetLayout);
       setLayout(resetLayout);
       setSelectedElement(null);
@@ -317,8 +396,12 @@ export default function LayoutEditor({
   // Setback changes go through the constraint engine, which reflows the
   // building. A change with conflicts is held back: the last valid layout stays
   // on screen until the user picks a resolution.
+  // Floors are independent drawings: a setback change reflows the floor being
+  // edited; the plot itself is shared by the whole project.
+  const siteChangeOnAllFloors = (base, change) => applySiteChange(base, change);
+
   const requestSiteChange = (change) => {
-    const result = applySiteChange(layout, change);
+    const result = siteChangeOnAllFloors(layout, change);
     if (result.success) {
       commitSiteResult(result);
       return true;
@@ -343,7 +426,7 @@ export default function LayoutEditor({
     if (!pendingResize) return;
     const change = { ...pendingResize.change, relaxFixed: true };
     const base = pendingResize.base || layout;
-    const result = applySiteChange(base, change);
+    const result = siteChangeOnAllFloors(base, change);
     if (result.success) {
       commitSiteResult(result);
       setPendingResize(null);
@@ -361,7 +444,7 @@ export default function LayoutEditor({
   // Close & Apply Changes
   const handleCloseAndApply = () => {
     if (onSaveAndClose) {
-      onSaveAndClose(layout);
+      onSaveAndClose(toSaved(layout));
     } else if (onClose) {
       onClose();
     }
@@ -389,7 +472,7 @@ export default function LayoutEditor({
         onToggleDiagonal={() => setAllowDiagonal(!allowDiagonal)}
         validationIssues={validationIssues}
         onOpenValidation={() => setValidationModalVisible(true)}
-        onOpenExport={() => setExportModalVisible(true)}
+        onOpenExport={() => { setExportFloorId(layout.activeFloorId); setExportModalVisible(true); }}
         onResetLayout={() => setResetConfirmVisible(true)}
         onClose={handleCloseAndApply}
       />
@@ -418,6 +501,9 @@ export default function LayoutEditor({
       <View style={styles.middleWorkspace}>
         {/* Interactive CAD Canvas */}
         <EditorCanvas
+          key={layout.activeFloorId}
+          initialViewport={workspaceOf(layout.activeFloorId).viewport}
+          onViewportChange={(v) => { workspaceOf(layout.activeFloorId).viewport = v; }}
           layout={layout}
           onUpdateLayout={setLayout}
           selectedElement={selectedElement}
@@ -438,6 +524,19 @@ export default function LayoutEditor({
           toolParams={toolParams}
           notice={notice}
           onNotice={showNotice}
+        />
+
+        {/* Floor selector */}
+        <EditorFloorPanel
+          layout={layout}
+          unit={unit}
+          onSwitch={handleSwitchFloor}
+          onAdd={handleAddFloor}
+          onRename={(id, name) => commitFloors(renameFloor(layout, id, name))}
+          onMove={handleMoveFloor}
+          onDelete={(id) => setFloorToDelete(id)}
+          onDuplicate={(id) => handleAddFloor('copy', id)}
+          onOpenProperties={handleOpenFloorProperties}
         />
 
         {/* Properties Panel (Inspector): stays mounted so its settings survive closing it */}
@@ -486,15 +585,28 @@ export default function LayoutEditor({
             </View>
 
             <Text style={styles.modalDesc}>
-              Export your latest edited 2D layout with title block, room dimensions, wall envelopes, and north orientation:
+              Every sheet carries the floor name, its level, the title block, dimensions and north orientation.
             </Text>
 
+            <Text style={styles.exportSection}>ONE FLOOR · ONLY ITS OWN DRAWING</Text>
+            <View style={styles.exportFloorRow}>
+              {getFloors(layout).map((f) => (
+                <TouchableOpacity
+                  key={f.id}
+                  accessibilityLabel={`Export floor ${f.name}`}
+                  style={[styles.exportFloorChip, (exportFloorId || layout.activeFloorId) === f.id && styles.exportFloorChipOn]}
+                  onPress={() => setExportFloorId(f.id)}
+                >
+                  <Text style={[styles.exportFloorText, (exportFloorId || layout.activeFloorId) === f.id && styles.exportFloorTextOn]}>{f.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
             <View style={styles.exportList}>
               <TouchableOpacity
                 style={styles.exportItem}
                 onPress={async () => {
                   setExportModalVisible(false);
-                  const ok = await exportAsPDF(layout, unit, EDITOR_VIEW);
+                  const ok = await exportAsPDF(getFloorLayout(layout, getFloor(layout, exportFloorId) ? exportFloorId : layout.activeFloorId), unit, EDITOR_VIEW);
                   if (!ok) showNotice('The PDF could not be created. Please try again.');
                 }}
               >
@@ -502,7 +614,7 @@ export default function LayoutEditor({
                   <Ionicons name="document-text-outline" size={20} color="#DC2626" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.exportItemTitle}>Download PDF</Text>
+                  <Text style={styles.exportItemTitle}>PDF of this floor only</Text>
                   <Text style={styles.exportItemDesc}>The exact layout at 1:50, ready to save or print at 100%</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
@@ -511,7 +623,7 @@ export default function LayoutEditor({
               <TouchableOpacity
                 style={styles.exportItem}
                 onPress={() => {
-                  exportAsPNG(layout, unit, EDITOR_VIEW);
+                  exportAsPNG(getFloorLayout(layout, getFloor(layout, exportFloorId) ? exportFloorId : layout.activeFloorId), unit, EDITOR_VIEW);
                   setExportModalVisible(false);
                 }}
               >
@@ -527,8 +639,26 @@ export default function LayoutEditor({
 
               <TouchableOpacity
                 style={styles.exportItem}
+                onPress={async () => {
+                  setExportModalVisible(false);
+                  const ok = await exportAsJPG(getFloorLayout(layout, getFloor(layout, exportFloorId) ? exportFloorId : layout.activeFloorId), unit, EDITOR_VIEW);
+                  if (!ok) showNotice('The JPG could not be created. Please try again.');
+                }}
+              >
+                <View style={styles.exportIconBox}>
+                  <Ionicons name="images-outline" size={20} color="#0891B2" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.exportItemTitle}>Image (JPG)</Text>
+                  <Text style={styles.exportItemDesc}>Smaller file for sharing, with title block</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.exportItem}
                 onPress={() => {
-                  exportAsSVG(layout, unit, EDITOR_VIEW);
+                  exportAsSVG(getFloorLayout(layout, getFloor(layout, exportFloorId) ? exportFloorId : layout.activeFloorId), unit, EDITOR_VIEW);
                   setExportModalVisible(false);
                 }}
               >
@@ -545,7 +675,7 @@ export default function LayoutEditor({
               <TouchableOpacity
                 style={styles.exportItem}
                 onPress={() => {
-                  printLayoutPlan(layout, unit, EDITOR_VIEW);
+                  printLayoutPlan(getFloorLayout(layout, getFloor(layout, exportFloorId) ? exportFloorId : layout.activeFloorId), unit, EDITOR_VIEW);
                   setExportModalVisible(false);
                 }}
               >
@@ -559,10 +689,50 @@ export default function LayoutEditor({
                 <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
               </TouchableOpacity>
 
+            </View>
+
+            <Text style={styles.exportSection}>ALL FLOORS · {getFloors(layout).length}</Text>
+            <View style={styles.exportList}>
+              <TouchableOpacity
+                style={styles.exportItem}
+                onPress={async () => {
+                  setExportModalVisible(false);
+                  const ok = await exportFloorsPDF(layout, unit, EDITOR_VIEW);
+                  if (!ok) showNotice('The PDF could not be created. Please try again.');
+                }}
+              >
+                <View style={styles.exportIconBox}>
+                  <Ionicons name="documents-outline" size={20} color="#DC2626" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.exportItemTitle}>All floors (multi-page PDF)</Text>
+                  <Text style={styles.exportItemDesc}>One 1:50 sheet per floor, Ground floor first</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.exportItem}
+                onPress={async () => {
+                  setExportModalVisible(false);
+                  const ok = await exportFloorsPDF(layout, unit, EDITOR_VIEW, { withCover: true });
+                  if (!ok) showNotice('The drawing package could not be created. Please try again.');
+                }}
+              >
+                <View style={styles.exportIconBox}>
+                  <Ionicons name="folder-open-outline" size={20} color="#B45309" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.exportItemTitle}>Floor-wise drawing package (PDF)</Text>
+                  <Text style={styles.exportItemDesc}>Cover sheet with floor schedule, staircase connections and sheet index, then every floor</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
+              </TouchableOpacity>
+
               <TouchableOpacity
                 style={styles.exportItem}
                 onPress={() => {
-                  exportProjectJSON(layout);
+                  exportProjectJSON(toGroundActive(layout));
                   setExportModalVisible(false);
                 }}
               >
@@ -571,7 +741,7 @@ export default function LayoutEditor({
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.exportItemTitle}>Project Data (JSON)</Text>
-                  <Text style={styles.exportItemDesc}>Backup and transfer raw layout geometry structure</Text>
+                  <Text style={styles.exportItemDesc}>Backup of the whole project, every floor included</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={16} color="#94A3B8" />
               </TouchableOpacity>
@@ -635,7 +805,7 @@ export default function LayoutEditor({
               <Ionicons name="warning-outline" size={42} color="#D97706" />
               <Text style={[styles.modalTitleText, { marginTop: 10 }]}>Reset to Original Layout?</Text>
               <Text style={[styles.modalDesc, { textAlign: 'center', marginTop: 8 }]}>
-                This will discard all manual room resizing, wall movements, and added elements, restoring the original generated Vastu layout.
+                This will discard all manual room resizing, wall movements, and added elements on the Ground floor, restoring the original generated Vastu layout. Upper floors are kept.
               </Text>
             </View>
 
@@ -651,6 +821,29 @@ export default function LayoutEditor({
                 onPress={handleConfirmReset}
               >
                 <Text style={styles.modalBtnDangerText}>Yes, Reset</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* DELETE FLOOR CONFIRMATION */}
+      <Modal visible={!!floorToDelete} transparent animationType="fade" onRequestClose={() => setFloorToDelete(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalCard, { maxWidth: 420 }]}>
+            <View style={{ alignItems: 'center', paddingVertical: 12 }}>
+              <Ionicons name="trash-outline" size={40} color="#DC2626" />
+              <Text style={[styles.modalTitleText, { marginTop: 10 }]}>Delete {getFloor(layout, floorToDelete)?.name}?</Text>
+              <Text style={[styles.modalDesc, { textAlign: 'center', marginTop: 8 }]}>
+                Every wall, room, door, window and staircase on this floor is removed. Other floors are not changed. You can undo this.
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
+              <TouchableOpacity style={[styles.modalBtnSecondary, { flex: 1 }]} onPress={() => setFloorToDelete(null)}>
+                <Text style={styles.modalBtnSecondaryText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.modalBtnDanger, { flex: 1 }]} onPress={handleConfirmDeleteFloor}>
+                <Text style={styles.modalBtnDangerText}>Delete floor</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -756,6 +949,7 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 520,
+    maxHeight: '92%',
     backgroundColor: '#FFFFFF',
     borderRadius: 10,
     padding: 20,
@@ -791,7 +985,41 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   exportList: {
-    gap: 10,
+    gap: 8,
+  },
+  exportFloorRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 8,
+  },
+  exportFloorChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#FFFFFF',
+  },
+  exportFloorChipOn: {
+    borderColor: '#2563EB',
+    backgroundColor: '#EFF6FF',
+  },
+  exportFloorText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  exportFloorTextOn: {
+    color: '#1D4ED8',
+  },
+  exportSection: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#64748B',
+    letterSpacing: 0.5,
+    marginTop: 4,
+    marginBottom: 6,
   },
   exportItem: {
     flexDirection: 'row',

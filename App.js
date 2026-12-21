@@ -27,6 +27,7 @@ import LayoutEditor from './components/editor/LayoutEditor';
 import { generateStructuredLayoutFromState, getSourceKey, syncLayoutToState } from './components/editor/layoutBridge';
 import { cloneLayout } from './components/editor/layoutModel';
 import { loadProject, saveProject } from './components/editor/projectStorage';
+import { carryUpperFloors } from './components/editor/floors';
 
 export default function App() {
   const [language, setLanguage] = useState('en'); 
@@ -190,7 +191,10 @@ export default function App() {
     }
 
     if (!matchesOriginalInputs && !matchesSyncedInputs) {
-      setLayoutData(generated);
+      // New inputs regenerate the Ground floor. On the same plot the upper
+      // floors drawn so far are kept; a different plot starts afresh.
+      const samePlot = saved?.plot && Number(saved.plot.width) === Number(generated.plot.width) && Number(saved.plot.length) === Number(generated.plot.length);
+      setLayoutData(samePlot ? carryUpperFloors(generated, saved) : generated);
       return;
     }
     // A restored plot size must reach the inputs too: the 2D plan draws from them.
