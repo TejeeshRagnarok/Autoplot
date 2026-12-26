@@ -112,21 +112,46 @@ export default function App() {
   };
   const currentTheme = themeConfigs[activeTheme] || lightTheme;
 
-  // Load Google Fonts (Lora, DM Sans, IBM Plex Mono + Noto Sans Telugu) on web
+  // Preconnect & eagerly load Google Fonts (Lora, DM Sans, IBM Plex Mono, Outfit + Noto Sans Telugu)
+  // during the startup intro so fonts are 100% ready BEFORE the Home page appears (zero mobile font swap).
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const linkId = 'autoplot-google-fonts';
+    const ensureLink = (id, rel, href, crossOrigin) => {
+      let el = document.getElementById(id);
+      if (!el) {
+        el = document.createElement('link');
+        el.id = id;
+        el.rel = rel;
+        el.href = href;
+        if (crossOrigin) el.crossOrigin = crossOrigin;
+        document.head.appendChild(el);
+      } else if (rel === 'stylesheet') {
+        el.href = href;
+      }
+      return el;
+    };
+
+    ensureLink('autoplot-gf-preconnect-1', 'preconnect', 'https://fonts.googleapis.com');
+    ensureLink('autoplot-gf-preconnect-2', 'preconnect', 'https://fonts.gstatic.com', 'anonymous');
+
     const href = 'https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..500&family=IBM+Plex+Mono:wght@400;500;600&family=Lora:ital,wght@0,500..700;1,500&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Outfit:wght@700;800&display=swap';
-    const existing = document.getElementById(linkId);
-    if (existing) {
-      existing.href = href;
-      return;
-    }
-    const link = document.createElement('link');
-    link.id = linkId;
-    link.rel = 'stylesheet';
-    link.href = href;
-    document.head.appendChild(link);
+    const sheet = ensureLink('autoplot-google-fonts', 'stylesheet', href);
+
+    const warmFonts = () => {
+      if (!document.fonts || !document.fonts.load) return;
+      Promise.allSettled([
+        document.fonts.load('700 28px "Lora"'),
+        document.fonts.load('600 20px "Lora"'),
+        document.fonts.load('500 15px "DM Sans"'),
+        document.fonts.load('700 15px "DM Sans"'),
+        document.fonts.load('600 13px "IBM Plex Mono"'),
+        document.fonts.load('800 48px "Outfit"'),
+        document.fonts.load('500 14px "Noto Sans Telugu"'),
+      ]);
+    };
+
+    if (sheet.sheet) warmFonts();
+    else sheet.addEventListener('load', warmFonts, { once: true });
   }, []);
 
   // Permanently suppress Expo dev-only Fast Refresh corner badge from frame 0 (including intro screen)
