@@ -4,6 +4,8 @@ import { lightTheme, darkTheme, crimsonTheme, fontFamilies } from '../constants/
 import { Ionicons } from '@expo/vector-icons';
 import VastuLogo from './VastuLogo';
 
+const createPortal = Platform.OS === 'web' ? require('react-dom').createPortal : null;
+
 export default function VastuHeader({
   language,
   setLanguage,
@@ -27,6 +29,23 @@ export default function VastuHeader({
   React.useEffect(() => {
     setIsScrolled(false);
   }, [activeTab]);
+
+  // Close mobile menu when widening to desktop nav
+  const showDesktopLinks = isDesktop && width >= 1120;
+  React.useEffect(() => {
+    if (showDesktopLinks && mobileOpen) setMobileOpen(false);
+  }, [showDesktopLinks, mobileOpen]);
+
+  // Lock background scroll while full-screen mobile menu is open
+  React.useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    if (!mobileOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileOpen]);
 
   // Listen to scroll events in capture phase so nested RN-Web ScrollViews trigger the morph
   React.useEffect(() => {
@@ -74,7 +93,7 @@ export default function VastuHeader({
     const isCrimson = activeTheme === 'crimson';
 
     const barBg = isScrolled
-      ? (isDark ? 'rgba(62, 15, 26, 0.90)' : 'rgba(251, 247, 240, 0.92)')
+      ? (isDark ? 'rgba(62, 15, 26, 0.94)' : 'rgba(251, 247, 240, 0.96)')
       : (isDark ? '#4B1320' : '#FBF7F0');
     const barBorder = isScrolled
       ? (isDark ? 'rgba(235, 220, 195, 0.28)' : 'rgba(122, 24, 43, 0.18)')
@@ -190,12 +209,13 @@ export default function VastuHeader({
     );
 
     return (
+      <>
       <View
         style={[
           styles.webHeaderWrap,
           Platform.OS === 'web' && {
-            paddingHorizontal: isScrolled ? 24 : 0,
-            paddingTop: isScrolled ? 12 : 0,
+            paddingHorizontal: isScrolled ? (width < 640 ? 12 : 24) : 0,
+            paddingTop: isScrolled ? 10 : 0,
           },
         ]}
       >
@@ -213,7 +233,7 @@ export default function VastuHeader({
               borderLeftWidth: isScrolled ? 1 : 0,
               borderRightWidth: isScrolled ? 1 : 0,
               borderBottomWidth: 1,
-              paddingHorizontal: isScrolled ? 20 : 28,
+              paddingHorizontal: isScrolled ? (width < 640 ? 14 : 20) : (width < 640 ? 14 : 28),
               ...(Platform.OS === 'web'
                 ? {
                     backdropFilter: isScrolled ? 'blur(10px) saturate(130%)' : 'none',
@@ -242,7 +262,7 @@ export default function VastuHeader({
             >
               <VastuLogo size={26} />
             </View>
-            <Text style={[styles.logoText, { color: c.text, fontFamily: fontFamilies.heading }]}>
+            <Text style={[styles.logoText, { color: c.text, fontFamily: fontFamilies.heading, fontSize: width < 400 ? 16 : 18 }]}>
               {appTitle}
             </Text>
           </Pressable>
@@ -314,52 +334,183 @@ export default function VastuHeader({
             )}
           </View>
         </View>
+      </View>
 
-        {/* Responsive Slide/Fade Menu */}
-        {!showLinks && (
-          <View
-            style={[
-              styles.mobileMenu,
-              {
-                opacity: mobileOpen ? 1 : 0,
-                pointerEvents: mobileOpen ? 'auto' : 'none',
-                backgroundColor: isDark ? 'rgba(62, 15, 26, 0.97)' : 'rgba(242, 233, 218, 0.97)',
-              },
-            ]}
+      {/* Full-Viewport Mobile / Tablet Navigation Overlay portaled into document.body */}
+      {!showLinks && mobileOpen && (() => {
+        const menuNode = (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              width: '100vw',
+              height: '100dvh',
+              zIndex: 999999,
+              backgroundColor: '#F2E9DA',
+              backgroundImage:
+                'linear-gradient(to right, rgba(122, 24, 43, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(122, 24, 43, 0.045) 1px, transparent 1px)',
+              backgroundSize: '36px 36px',
+              display: 'flex',
+              flexDirection: 'column',
+              overflowY: 'auto',
+              boxSizing: 'border-box',
+              fontFamily: fontFamilies.body,
+            }}
           >
-            <View style={styles.mobileMenuInner}>
-              <View
+            {/* Solid Top Bar inside Mobile Drawer matching Header */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '14px 18px',
+                backgroundColor: '#FBF7F0',
+                borderBottom: '1px solid #D5C3AA',
+                flexShrink: 0,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 9,
+                    backgroundColor: '#6B7785',
+                    border: '1px solid rgba(20, 25, 33, 0.16)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <VastuLogo size={24} />
+                </div>
+                <span
+                  style={{
+                    fontSize: 17,
+                    fontWeight: 700,
+                    color: '#2E1016',
+                    fontFamily: fontFamilies.heading,
+                    letterSpacing: '-0.3px',
+                  }}
+                >
+                  {appTitle}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                aria-label="Close menu"
+                onClick={() => setMobileOpen(false)}
                 style={{
-                  width: 52,
-                  height: 52,
-                  borderRadius: 12,
-                  borderWidth: 1,
-                  borderColor: 'rgba(255, 255, 255, 0.16)',
-                  backgroundColor: '#6B7785',
-                  justifyContent: 'center',
+                  width: 38,
+                  height: 38,
+                  borderRadius: 10,
+                  border: '1px solid #D5C3AA',
+                  backgroundColor: '#F2E9DA',
+                  color: '#2E1016',
+                  display: 'flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  padding: 0,
                 }}
               >
-                <VastuLogo size={36} />
-              </View>
-              <Text style={[styles.mobileBrandTitle, { color: c.text, fontFamily: fontFamilies.heading }]}>
-                {appTitle}
-              </Text>
-              <View style={[styles.mobileDivider, { backgroundColor: c.accent }]} />
-              {navItems.map((item) => navLink(item, { large: true }))}
-              {cta({ marginTop: 12, paddingHorizontal: 28, paddingVertical: 11 })}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Close menu"
-                onPress={() => setMobileOpen(false)}
-                style={[styles.closeBtn, { borderColor: c.border, backgroundColor: c.surface }]}
+                <Ionicons name="close" size={20} color="#2E1016" />
+              </button>
+            </div>
+
+            {/* Clean Vertical Menu Body */}
+            <div
+              style={{
+                flex: 1,
+                width: '100%',
+                maxWidth: 420,
+                margin: '0 auto',
+                padding: '28px 20px 36px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+                boxSizing: 'border-box',
+              }}
+            >
+              {navItems.map((item) => {
+                const isActive = activeTab === item.id;
+                const isLocked = item.id !== 'input' && !hasCalculated;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    disabled={isLocked}
+                    onClick={() => !isLocked && go(item.id)}
+                    style={{
+                      width: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '15px 18px',
+                      borderRadius: 12,
+                      border: isActive
+                        ? '1.5px solid #7A182B'
+                        : '1px solid #D5C3AA',
+                      backgroundColor: isActive ? '#EFE1E3' : '#FBF7F0',
+                      color: isActive ? '#7A182B' : '#2E1016',
+                      fontSize: 16,
+                      fontWeight: isActive ? 700 : 600,
+                      fontFamily: fontFamilies.heading,
+                      textAlign: 'left',
+                      cursor: isLocked ? 'not-allowed' : 'pointer',
+                      opacity: isLocked ? 0.55 : 1,
+                      boxShadow: '0 2px 6px rgba(88, 16, 30, 0.05)',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    <span>{isTe ? item.labelTe : item.labelEn}</span>
+                    {isLocked ? (
+                      <Ionicons name="lock-closed-outline" size={16} color="#6E5458" />
+                    ) : (
+                      <Ionicons name="chevron-forward" size={18} color={isActive ? '#7A182B' : '#6E5458'} />
+                    )}
+                  </button>
+                );
+              })}
+
+              {/* Primary CTA matching Header */}
+              <button
+                type="button"
+                onClick={() => go('login')}
+                style={{
+                  marginTop: 14,
+                  width: '100%',
+                  height: 48,
+                  borderRadius: 12,
+                  border: '1px solid #58101E',
+                  backgroundColor: '#7A182B',
+                  color: '#FBF7F0',
+                  fontSize: 15,
+                  fontWeight: 700,
+                  fontFamily: fontFamilies.body,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                  cursor: 'pointer',
+                  boxShadow: '0 6px 18px rgba(122, 24, 43, 0.22)',
+                }}
               >
-                <Ionicons name="close" size={20} color={c.text} />
-              </Pressable>
-            </View>
-          </View>
-        )}
-      </View>
+                <span>{isTe ? 'ప్రారంభించండి' : 'Get Started'}</span>
+                <Ionicons name="arrow-forward" size={16} color="#FBF7F0" />
+              </button>
+            </div>
+          </div>
+        );
+        return createPortal && typeof document !== 'undefined'
+          ? createPortal(menuNode, document.body)
+          : menuNode;
+      })()}
+      </>
     );
   }
 
@@ -578,18 +729,52 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    zIndex: 1000,
-    backdropFilter: 'blur(16px)',
-    WebkitBackdropFilter: 'blur(16px)',
+    width: '100vw',
+    height: '100vh',
+    zIndex: 99999,
+    backdropFilter: 'blur(14px)',
+    WebkitBackdropFilter: 'blur(14px)',
+    overflowY: 'auto',
     transitionProperty: 'opacity',
     transitionDuration: '220ms',
   },
   mobileMenuInner: {
-    flex: 1,
+    minHeight: '100%',
+    width: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 18,
-    padding: 32,
+    gap: 12,
+    paddingHorizontal: 24,
+    paddingTop: 72,
+    paddingBottom: 40,
+  },
+  mobileNavList: {
+    width: '100%',
+    maxWidth: 280,
+    gap: 8,
+    marginTop: 4,
+  },
+  mobileNavRow: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  closeBtnPinned: {
+    position: 'fixed',
+    top: 16,
+    right: 16,
+    width: 42,
+    height: 42,
+    borderRadius: 10,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 100000,
   },
   mobileBrandTitle: {
     fontSize: 22,
