@@ -685,7 +685,14 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
             />
           )}
           <View style={styles.heroRow}>
-          <View style={styles.heroCopy}>
+          <View style={[styles.heroCopy, !isWide && { position: 'relative', overflow: 'hidden', paddingBottom: 24 }]}>
+            {!isWide && (
+              <HeroBackdrop3D
+                accent={activeTheme.colors.accent || '#EBDCC3'}
+                isDark={isDark}
+                standalone
+              />
+            )}
             {/* Ratings Badge */}
             <RevealWrapper delay={0} yOffset={20} align={heroAlign}>
               <View style={styles.ratingsBadge}>
@@ -741,17 +748,6 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
               </View>
             </RevealWrapper>
           </View>
-
-          {/* Mobile/Tablet: dedicated clean band for the Floating Villa (zero collision with headline or 3D House!) */}
-          {!isWide && (
-            <View style={{ width: '100%', alignItems: 'center', marginTop: 12, marginBottom: 4 }}>
-              <HeroBackdrop3D
-                accent={activeTheme.colors.accent || '#EBDCC3'}
-                isDark={isDark}
-                standalone
-              />
-            </View>
-          )}
 
           {/* Interactive 3D Vastu house: builds itself, flattens to a blueprint on scroll */}
           <RevealWrapper delay={200} xOffset={isWide ? 60 : 0} yOffset={isWide ? 0 : 30} tilt={8} style={styles.heroStage}>

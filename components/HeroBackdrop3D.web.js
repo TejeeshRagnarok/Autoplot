@@ -411,25 +411,23 @@ export default function HeroBackdrop3D({ accent = '#EBDCC3', isDark = false, sta
     `}</style>
   );
 
-  // Mobile & Tablet dedicated showcase band (no overlap with headline or 3D blueprint)
+  // Mobile & Tablet background mode: sits strictly behind heroCopy ONLY (never collides with VastuHouse3D below)
   if (standalone) {
-    const scale = isMobile ? Math.min(0.64, Math.max(0.50, (winWidth - 40) / 500)) : 0.78;
-    const bandH = isMobile ? 310 : 380;
+    const scale = isMobile ? Math.min(0.76, Math.max(0.62, (winWidth - 20) / 500)) : 0.84;
     return (
       <div
         ref={rootRef}
         aria-hidden="true"
         style={{
-          position: 'relative',
-          width: '100%',
-          height: bandH,
+          position: 'absolute',
+          inset: 0,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           overflow: 'hidden',
           pointerEvents: 'none',
+          zIndex: 0,
           ['--hv-play']: playState,
-          boxSizing: 'border-box',
         }}
       >
         {sharedStyles}
@@ -439,9 +437,9 @@ export default function HeroBackdrop3D({ accent = '#EBDCC3', isDark = false, sta
             width: 500,
             height: 500,
             perspective: '1350px',
-            transform: `translateY(26px) scale(${scale.toFixed(3)})`,
+            transform: `translateY(14px) scale(${scale.toFixed(3)})`,
             transformOrigin: 'center center',
-            opacity: 0.92,
+            opacity: isMobile ? 0.36 : 0.44,
             flexShrink: 0,
           }}
         >
