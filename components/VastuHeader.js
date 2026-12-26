@@ -183,7 +183,7 @@ export default function VastuHeader({
             <Text style={[styles.ctaText, { color: ctaText, fontFamily: fontFamilies.body }]}>
               {isTe ? 'ప్రారంభించండి' : 'Get Started'}
             </Text>
-            <Ionicons name="arrow-forward" size={13.5} color={isDark ? ctaText : c.accent} />
+            <Ionicons name="arrow-forward" size={13.5} color={ctaText} />
           </View>
         )}
       </Pressable>
