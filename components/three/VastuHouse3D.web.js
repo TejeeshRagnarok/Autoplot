@@ -739,8 +739,9 @@ export default function VastuHouse3D({ brand = '#7A182B', accent = '#8B1E32', is
       raf = requestAnimationFrame(frame);
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
-      // Pause heavy WebGL render frames while user is actively scrolling for butter-smooth 60fps scroll
-      if (!visible || (isScrolling && !orbit.dragging)) return;
+      // Keep rendering continuously on mobile/tablet so the 3D blueprint animates smoothly during scroll;
+      // pause only when offscreen (or during desktop scroll when not dragging).
+      if (!visible || (!isCompactScreen() && isScrolling && !orbit.dragging)) return;
       t += dt;
       if (t > INTRO_END) playedRef.current = true;
       if (!reduceMotion) idle += dt;
@@ -798,9 +799,9 @@ export default function VastuHouse3D({ brand = '#7A182B', accent = '#8B1E32', is
         hm.position.y = h / 2;
       });
 
-      // Accurate raycast against solid room volumes (skipped while actively scrolling for 60fps smoothness)
+      // Accurate raycast against solid room volumes (skipped while scrolling or on touch screens for 60fps smoothness)
       let newHover = hoveredId;
-      if (!isScrolling) {
+      if (!isScrolling && !isCompactScreen()) {
         raycaster.setFromCamera(pointer.ndc, camera);
         newHover = null;
         if (pointer.inside && !orbit.dragging && t > 2.0) {
@@ -919,7 +920,7 @@ export default function VastuHouse3D({ brand = '#7A182B', accent = '#8B1E32', is
 
       // Camera: responsive orbit in 3D (smooth auto-rotation on mobile/tablet), razor-true North-up in Blueprint
       const intro = easeInOutCubic(seg(t, 0, 3.4));
-      if (isCompactScreen() && !reduceMotion && !orbit.dragging && viewModeRef.current === '3d' && t > 2.2 && idle - lastInteract > 1.6) {
+      if (isCompactScreen() && !reduceMotion && !orbit.dragging && viewModeRef.current === '3d' && t > 0.6 && idle - lastInteract > 1.6) {
         autoAz += dt * 0.28 * (1 - flat);
       }
       const sway = isCompactScreen() ? 0 : Math.sin(idle * 0.16) * 0.18 * (1 - flat);
