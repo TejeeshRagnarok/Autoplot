@@ -1,20 +1,32 @@
 import React, { useState } from 'react';
-import { lightTheme } from '../constants/theme';
+import { darkTheme, fontFamilies } from '../constants/theme';
 import VastuLogo from './VastuLogo';
 
 export default function VastuFooter({ language, theme: propTheme, activeTheme, style }) {
   const isTe = language === 'te';
   const [email, setEmail] = useState('');
 
-  const currentTheme = propTheme || lightTheme;
-  const isDark = currentTheme.colors.background === '#000000' || currentTheme.colors.background === '#121212';
+  const currentTheme = propTheme || darkTheme;
+  const c = currentTheme.colors;
+  const isDark =
+    activeTheme === 'dark' ||
+    activeTheme === 'crimson' ||
+    currentTheme.name === 'dark' ||
+    currentTheme.name === 'crimson' ||
+    c.background === '#3E0F1A';
 
-  const footerBg = currentTheme.colors.surface;
-  const footerText = currentTheme.colors.textSecondary;
-  const footerTitle = currentTheme.colors.text;
-  const footerBorder = currentTheme.colors.border;
-  const brandColor = currentTheme.colors.primary === '#1a1a1a' ? currentTheme.colors.accent : currentTheme.colors.primary;
-  const brandStroke = isDark ? currentTheme.colors.accent : currentTheme.colors.primary;
+  // Signature rounded-top contrasting sheet (inspired by user reference, tailored to Maroon & Beige)
+  // Dark maroon page -> warm beige footer sheet; Light beige page -> deep maroon footer sheet
+  const sheetBg = isDark ? '#F2E9DA' : '#4F1522';
+  const ink = isDark ? '#2E1016' : '#F8F2E8';
+  const muted = isDark ? '#664B4F' : '#D5C2B4';
+  const accent = isDark ? '#7A182B' : '#EBDCC3';
+  const divider = isDark ? 'rgba(122, 24, 43, 0.18)' : 'rgba(235, 220, 195, 0.20)';
+  const inputBg = isDark ? '#FBF7F0' : '#3A0E18';
+  const inputBorder = isDark ? '#D5C3AA' : '#732535';
+  const btnBg = isDark ? '#7A182B' : '#EBDCC3';
+  const btnInk = isDark ? '#FBF7F0' : '#3E0F1A';
+  const strokeColor = isDark ? 'rgba(122, 24, 43, 0.22)' : 'rgba(235, 220, 195, 0.22)';
 
   const handleSubscribe = () => {
     if (email.trim()) {
@@ -23,15 +35,6 @@ export default function VastuFooter({ language, theme: propTheme, activeTheme, s
     }
   };
 
-  // Convert layout style prop margins to web style strings if provided
-  const customMarginStyle = style ? {
-    marginLeft: style.marginHorizontal !== undefined ? `${style.marginHorizontal}px` : undefined,
-    marginRight: style.marginHorizontal !== undefined ? `${style.marginHorizontal}px` : undefined,
-    marginBottom: style.marginBottom !== undefined ? `${style.marginBottom}px` : undefined,
-    marginTop: style.marginTop !== undefined ? `${style.marginTop}px` : '40px',
-  } : {};
-
-  // Responsive padding calculation matching workspace
   const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1024);
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -40,212 +43,367 @@ export default function VastuFooter({ language, theme: propTheme, activeTheme, s
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const isMobileWeb = windowWidth < 768;
-  const footerPaddingHorizontal = isMobileWeb ? 16 : 24;
+  const isMobile = windowWidth < 768;
+  const isTablet = windowWidth >= 768 && windowWidth < 1080;
+  const marginTop = style && style.marginTop !== undefined ? `${style.marginTop}px` : '0px';
+
+  const socialIconStyle = {
+    color: muted,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    transition: 'color 180ms ease, transform 180ms ease',
+    textDecoration: 'none',
+  };
+
+  const handleIconOver = (e) => {
+    e.currentTarget.style.color = accent;
+    e.currentTarget.style.transform = 'translateY(-1px)';
+  };
+  const handleIconOut = (e) => {
+    e.currentTarget.style.color = muted;
+    e.currentTarget.style.transform = 'translateY(0)';
+  };
 
   return (
-    <footer 
+    <div
       style={{
-        position: 'relative',
-        overflow: 'hidden',
         width: '100%',
-        backgroundColor: footerBg,
-        borderTop: `1px solid ${footerBorder}`,
-        paddingLeft: `${footerPaddingHorizontal}px`,
-        paddingRight: `${footerPaddingHorizontal}px`,
-        paddingTop: isMobileWeb ? '48px' : '64px',
-        paddingBottom: '48px',
+        alignSelf: 'stretch',
+        margin: 0,
+        marginTop,
+        paddingTop: isMobile ? '28px' : '44px',
+        paddingLeft: 0,
+        paddingRight: 0,
         boxSizing: 'border-box',
-        fontFamily: 'System, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-        ...customMarginStyle
+        backgroundColor: 'transparent',
       }}
     >
-      {/* Background SVG Decoration */}
-      <svg 
+      <footer
         style={{
-          position: 'absolute',
-          bottom: '-80px',
-          left: '-120px',
-          width: '680px',
-          height: '260px',
-          opacity: isDark ? 0.02 : 0.05,
-          pointerEvents: 'none'
-        }}
-        viewBox="0 0 68 26" 
-        fill="none" 
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <g clipPath="url(#clip0_8678_1074)">
-          <path d="M16.141 0C13.4854 0 10.9387 1.04871 9.06091 2.91543L2.93268 9.00761C1.05492 10.8743 0 13.4061 0 16.0461C0 21.5435 4.48289 26 10.0128 26C12.6684 26 15.2152 24.9512 17.0929 23.0845L21.3319 18.8705C21.3319 18.8705 21.3319 18.8706 21.3319 18.8705L33.6827 6.59239C34.5795 5.70086 35.7958 5.2 37.0641 5.2C39.1874 5.2 40.9876 6.57576 41.6117 8.47953L45.5096 4.60457C43.7314 1.83589 40.6134 0 37.0641 0C34.4085 0 31.8617 1.04871 29.984 2.91543L13.3943 19.4076C12.4974 20.2992 11.2811 20.8 10.0128 20.8C7.37176 20.8 5.23077 18.6716 5.23077 16.0461C5.23077 14.7852 5.73459 13.5761 6.63139 12.6845L12.7596 6.59239C13.6564 5.70086 14.8727 5.2 16.141 5.2C18.2645 5.2 20.0645 6.57582 20.6887 8.47965L24.5866 4.60466C22.8084 1.83595 19.6904 0 16.141 0Z" fill={isDark ? '#FFFFFF' : '#364153'} />
-          <path d="M34.3188 19.4076C33.422 20.2992 32.2056 20.8 30.9373 20.8C28.8143 20.8 27.0143 19.4246 26.39 17.5211L22.4922 21.396C24.2705 24.1643 27.3883 26 30.9373 26C33.5929 26 36.1397 24.9512 38.0175 23.0845L54.6072 6.59239C55.504 5.70086 56.7203 5.2 57.9886 5.2C60.6297 5.2 62.7707 7.32839 62.7707 9.95393C62.7707 11.2148 62.2669 12.4239 61.37 13.3155L55.2419 19.4076C54.345 20.2992 53.1287 20.8 51.8604 20.8C49.7372 20.8 47.9371 19.4243 47.3129 17.5207L43.4151 21.3957C45.1933 24.1642 48.3112 26 51.8604 26C54.516 26 57.0628 24.9512 58.9405 23.0845L65.0687 16.9924C66.9465 15.1257 68.0014 12.5939 68.0014 9.95393C68.0014 4.45652 63.5186 0 57.9886 0C55.333 0 52.7863 1.04871 50.9085 2.91543L34.3188 19.4076Z" fill={isDark ? '#FFFFFF' : '#364153'} />
-        </g>
-        <defs>
-          <clipPath id="clip0_8678_1074">
-            <rect width="68" height="26" fill="white" />
-          </clipPath>
-        </defs>
-      </svg>
-
-      {/* Inner centered grid wrapper for structured grid alignment */}
-      <div 
-        style={{ 
-          maxWidth: '1140px', 
-          margin: '0 auto', 
-          width: '100%', 
-          position: 'relative', 
-          zIndex: 2 
+          width: '100%',
+          boxSizing: 'border-box',
+          backgroundColor: sheetBg,
+          color: ink,
+          borderTopLeftRadius: isMobile ? '22px' : '32px',
+          borderTopRightRadius: isMobile ? '22px' : '32px',
+          borderTop: `1px solid ${divider}`,
+          overflow: 'hidden',
+          paddingTop: isMobile ? '36px' : '56px',
+          paddingLeft: isMobile ? '20px' : isTablet ? '36px' : '64px',
+          paddingRight: isMobile ? '20px' : isTablet ? '36px' : '64px',
+          fontFamily: fontFamilies.body,
         }}
       >
-        {/* Main Grid Content */}
-        <div 
+        {/* Main Upper Split Grid */}
+        <div
           style={{
-            display: 'flex',
-            flexDirection: isMobileWeb ? 'column' : 'row',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            gap: isMobileWeb ? '28px' : '40px'
+            maxWidth: '1320px',
+            margin: '0 auto',
+            display: 'grid',
+            gridTemplateColumns: isMobile ? '1fr' : isTablet ? '1fr' : '1.15fr 1.35fr',
+            gap: isMobile ? '32px' : '48px',
+            alignItems: 'start',
           }}
         >
-          {/* Brand Column */}
-          <div style={{ flex: isMobileWeb ? '1' : '1.4', minWidth: '240px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
-              <VastuLogo size={32} />
-              <span style={{ fontSize: '18px', fontWeight: '800', color: footerTitle, letterSpacing: '0.5px' }}>
-                {isTe ? "వాస్తు సర్వస్వం" : "Vastu Sarvaswam"}
+          {/* Left Half: Original Brand Logo, Name, Description & Social Row */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '10px',
+                  backgroundColor: '#6B7785',
+                  border: `1px solid ${divider}`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <VastuLogo size={26} />
+              </div>
+              <span
+                style={{
+                  fontSize: '20px',
+                  fontWeight: '700',
+                  color: ink,
+                  fontFamily: fontFamilies.heading,
+                  letterSpacing: '-0.3px',
+                }}
+              >
+                {isTe ? 'వాస్తు సర్వస్వం' : 'Vastu Sarvaswam'}
               </span>
             </div>
-            <p style={{ fontSize: '13px', lineHeight: '20px', color: footerText, margin: '6px 0 0 0', maxWidth: '320px' }}>
-              {isTe 
-                ? "వాస్తు సర్వస్వం అనేది వేద వాస్తు శాస్త్ర మరియు ఆయ-వ్యయ గణనలతో కూడిన ఉచిత మరియు స్వయం చాలిత లేఅవుట్ ప్లానర్."
-                : "Vastu Sarvaswam is a free and open-source Vastu Auto-Layout system with Vedic Aya calculations and optimal plotting."}
-            </p>
-          </div>
 
-          {/* Company Links Column */}
-          <div style={{ flex: isMobileWeb ? '1' : '0.8', minWidth: '150px' }}>
-            <h2 style={{ fontSize: '14px', fontWeight: '600', color: footerTitle, marginBottom: '14px', marginTop: 0 }}>
-              {isTe ? "కంపెనీ" : "Company"}
-            </h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {['About us', 'Careers', 'Contact us', 'Privacy policy'].map((link, idx) => {
-                const labelTe = ['మా గురించి', 'ఉద్యోగాలు', 'సంప్రదించండి', 'గోప్యతా విధానం'][idx];
-                return (
-                  <a 
-                    key={idx} 
-                    href="#" 
-                    style={{ 
-                      fontSize: '13px', 
-                      color: footerText, 
-                      textDecoration: 'none',
-                      transition: 'color 0.2s',
-                      width: 'fit-content'
-                    }}
-                    onMouseOver={(e) => e.target.style.color = brandColor}
-                    onMouseOut={(e) => e.target.style.color = footerText}
-                  >
-                    {isTe ? labelTe : link}
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Subscribe Column */}
-          <div style={{ flex: isMobileWeb ? '1' : '1.2', minWidth: '240px' }}>
-            <h2 style={{ fontSize: '14px', fontWeight: '600', color: footerTitle, marginBottom: '14px', marginTop: 0 }}>
-              {isTe ? "వార్తాలేఖకు చందా" : "Subscribe to our newsletter"}
-            </h2>
-            <p style={{ fontSize: '13px', lineHeight: '18px', color: footerText, marginBottom: '14px', marginTop: 0, maxWidth: '360px' }}>
-              {isTe 
-                ? "తాజా వార్తలు, వాస్తు చిట్కాలు మరియు లేఅవుట్ వనరులు ప్రతి వారం మీ ఇన్‌బాక్స్‌కు పొందండి."
-                : "The latest news, Vastu tips, and layout resources, sent to your inbox weekly."}
-            </p>
-            <div 
-              style={{ 
-                display: 'flex', 
-                borderRadius: '6px', 
-                overflow: 'hidden', 
-                border: `1px solid ${footerBorder}`, 
-                height: '40px',
-                maxWidth: '320px'
+            <p
+              style={{
+                fontSize: '14px',
+                lineHeight: '22px',
+                color: muted,
+                margin: 0,
+                maxWidth: '390px',
               }}
             >
-              <input 
-                type="email" 
-                placeholder={isTe ? "ఈమెయిల్ నమోదు చేయండి" : "Enter your email"} 
+              {isTe
+                ? 'వాస్తు సర్వస్వం అనేది వేద వాస్తు శాస్త్ర మరియు ఆయ-వ్యయ గణనలతో కూడిన ఉచిత మరియు స్వయం చాలిత లేఅవుట్ ప్లానర్.'
+                : 'Vastu Sarvaswam is a free and open-source Vastu Auto-Layout system with Vedic Aya calculations and optimal plotting.'}
+            </p>
+
+            {/* Social Icons */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginTop: '4px' }}>
+              {/* X */}
+              <a href="#" aria-label="X" style={socialIconStyle} onMouseOver={handleIconOver} onMouseOut={handleIconOut}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" />
+                </svg>
+              </a>
+              {/* GitHub */}
+              <a href="#" aria-label="GitHub" style={socialIconStyle} onMouseOver={handleIconOver} onMouseOut={handleIconOut}>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+                  <path d="M9 18c-4.51 2-5-2-7-2" />
+                </svg>
+              </a>
+              {/* LinkedIn */}
+              <a href="#" aria-label="LinkedIn" style={socialIconStyle} onMouseOver={handleIconOver} onMouseOut={handleIconOut}>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+                  <rect width="4" height="12" x="2" y="9" />
+                  <circle cx="4" cy="4" r="2" />
+                </svg>
+              </a>
+              {/* YouTube */}
+              <a href="#" aria-label="YouTube" style={socialIconStyle} onMouseOver={handleIconOver} onMouseOut={handleIconOut}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
+                  <path d="m10 15 5-3-5-3z" />
+                </svg>
+              </a>
+              {/* Instagram */}
+              <a href="#" aria-label="Instagram" style={socialIconStyle} onMouseOver={handleIconOver} onMouseOut={handleIconOut}>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                </svg>
+              </a>
+            </div>
+          </div>
+
+          {/* Right Half: 3 Clean Balanced Columns (Company · Legal · Newsletter) */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: isMobile ? '1fr 1fr' : '0.8fr 0.8fr 1.4fr',
+              gap: isMobile ? '28px 20px' : '32px',
+              alignItems: 'start',
+            }}
+          >
+            {/* Company */}
+            <div>
+              <h3
                 style={{
-                  flex: 1,
-                  paddingLeft: '14px',
-                  paddingRight: '14px',
-                  fontSize: '13px',
-                  border: 'none',
-                  outline: 'none',
-                  color: footerTitle,
-                  backgroundColor: isDark ? '#1F1F1F' : '#F8FAFC'
-                }}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-              <button 
-                style={{
-                  paddingLeft: '18px',
-                  paddingRight: '18px',
-                  backgroundColor: brandColor,
-                  color: isDark ? '#000000' : '#FFFFFF',
                   fontSize: '13px',
                   fontWeight: '600',
-                  border: 'none',
-                  cursor: 'pointer',
-                  transition: 'opacity 0.2s'
+                  color: ink,
+                  fontFamily: fontFamilies.body,
+                  margin: '0 0 14px 0',
+                  letterSpacing: '0.2px',
                 }}
-                onMouseOver={(e) => e.target.style.opacity = 0.9}
-                onMouseOut={(e) => e.target.style.opacity = 1}
-                onClick={handleSubscribe}
               >
-                {isTe ? "చందా" : "Subscribe"}
-              </button>
+                {isTe ? 'కంపెనీ' : 'Company'}
+              </h3>
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {['About us', 'Careers', 'Contact us', 'Privacy policy'].map((link, idx) => {
+                  const labelTe = ['మా గురించి', 'ఉద్యోగాలు', 'సంప్రదించండి', 'గోప్యతా విధానం'][idx];
+                  return (
+                    <li key={idx}>
+                      <a
+                        href="#"
+                        style={{
+                          fontSize: '13.5px',
+                          color: muted,
+                          textDecoration: 'none',
+                          transition: 'color 160ms ease',
+                        }}
+                        onMouseOver={(e) => (e.currentTarget.style.color = accent)}
+                        onMouseOut={(e) => (e.currentTarget.style.color = muted)}
+                      >
+                        {isTe ? labelTe : link}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            {/* Legal */}
+            <div>
+              <h3
+                style={{
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  color: ink,
+                  fontFamily: fontFamilies.body,
+                  margin: '0 0 14px 0',
+                  letterSpacing: '0.2px',
+                }}
+              >
+                {isTe ? 'నిబంధనలు' : 'Legal'}
+              </h3>
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {['Privacy Policy', 'Terms of Service', 'Cookie Policy'].map((link, idx) => {
+                  const labelTe = ['గోప్యతా పాలసీ', 'నిబంధనలు', 'కుకీ పాలసీ'][idx];
+                  return (
+                    <li key={idx}>
+                      <a
+                        href="#"
+                        style={{
+                          fontSize: '13.5px',
+                          color: muted,
+                          textDecoration: 'none',
+                          transition: 'color 160ms ease',
+                        }}
+                        onMouseOver={(e) => (e.currentTarget.style.color = accent)}
+                        onMouseOut={(e) => (e.currentTarget.style.color = muted)}
+                      >
+                        {isTe ? labelTe : link}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            {/* Newsletter */}
+            <div style={{ gridColumn: isMobile ? '1 / -1' : 'auto' }}>
+              <h3
+                style={{
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  color: ink,
+                  fontFamily: fontFamilies.body,
+                  margin: '0 0 10px 0',
+                  letterSpacing: '0.2px',
+                }}
+              >
+                {isTe ? 'వార్తాలేఖకు చందా' : 'Subscribe to our newsletter'}
+              </h3>
+              <p
+                style={{
+                  fontSize: '13px',
+                  lineHeight: '19px',
+                  color: muted,
+                  margin: '0 0 14px 0',
+                }}
+              >
+                {isTe
+                  ? 'తాజా వార్తలు, వాస్తు చిట్కాలు మరియు లేఅవుట్ వనరులు ప్రతి వారం మీ ఇన్‌బాక్స్‌కు పొందండి.'
+                  : 'The latest news, Vastu tips, and layout resources, sent to your inbox weekly.'}
+              </p>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <input
+                  type="email"
+                  placeholder={isTe ? 'ఈమెయిల్ నమోదు చేయండి' : 'Enter your email'}
+                  style={{
+                    flex: 1,
+                    minWidth: 0,
+                    height: '40px',
+                    padding: '0 13px',
+                    borderRadius: '8px',
+                    border: `1px solid ${inputBorder}`,
+                    outline: 'none',
+                    fontSize: '13px',
+                    color: ink,
+                    backgroundColor: inputBg,
+                    fontFamily: fontFamilies.body,
+                    boxSizing: 'border-box',
+                  }}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+                <button
+                  style={{
+                    height: '40px',
+                    padding: '0 16px',
+                    borderRadius: '8px',
+                    border: 'none',
+                    backgroundColor: btnBg,
+                    color: btnInk,
+                    fontSize: '13px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    fontFamily: fontFamilies.body,
+                    whiteSpace: 'nowrap',
+                    transition: 'opacity 160ms ease',
+                  }}
+                  onMouseOver={(e) => (e.currentTarget.style.opacity = '0.88')}
+                  onMouseOut={(e) => (e.currentTarget.style.opacity = '1')}
+                  onClick={handleSubscribe}
+                >
+                  {isTe ? 'చందా' : 'Subscribe'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Bottom Copyright and legal links */}
-        <div 
+        {/* Hairline Copyright Row */}
+        <div
           style={{
-            marginTop: isMobileWeb ? '28px' : '40px',
-            paddingTop: '20px',
-            borderTop: `1px solid ${footerBorder}`,
+            maxWidth: '1320px',
+            margin: isMobile ? '32px auto 0' : '48px auto 0',
+            paddingTop: '16px',
+            paddingBottom: '10px',
+            borderTop: `1px solid ${divider}`,
             display: 'flex',
-            flexDirection: isMobileWeb ? 'column' : 'row',
+            flexDirection: isMobile ? 'column' : 'row',
             justifyContent: 'space-between',
-            alignItems: isMobileWeb ? 'flex-start' : 'center',
-            gap: '12px'
+            alignItems: isMobile ? 'flex-start' : 'center',
+            gap: '6px',
           }}
         >
-          <p style={{ fontSize: '12px', color: footerText, margin: 0 }}>
-            {isTe 
-              ? `కాపీరైట్ 2026 © వాస్తు సర్వస్వం. అన్ని హక్కులు రిజర్వ్ చేయబడ్డాయి.` 
-              : `Copyright 2026 © Vastu Sarvaswam. All Rights Reserved.`}
+          <p style={{ margin: 0, fontSize: '12.5px', color: muted, fontFamily: fontFamilies.body }}>
+            {isTe ? 'కాపీరైట్ 2026 © వాస్తు సర్వస్వం.' : 'Copyright 2026 © Vastu Sarvaswam.'}
           </p>
-          <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-            {['Privacy Policy', 'Terms of Service', 'Cookie Policy'].map((link, idx) => {
-              const labelTe = ['గోప్యతా పాలసీ', 'నిబంధనలు', 'కుకీ పాలసీ'][idx];
-              return (
-                <a 
-                  key={idx} 
-                  href="#" 
-                  style={{ 
-                    fontSize: '12px', 
-                    color: footerText, 
-                    textDecoration: 'none' 
-                  }}
-                >
-                  {isTe ? labelTe : link}
-                </a>
-              );
-            })}
+          <p style={{ margin: 0, fontSize: '12.5px', color: muted, fontFamily: fontFamilies.body }}>
+            {isTe ? 'అన్ని హక్కులు రిజర్వ్ చేయబడ్డాయి.' : 'All Rights Reserved.'}
+          </p>
+        </div>
+
+        {/* Signature Oversized Outlined Brand Wordmark */}
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'relative',
+            maxWidth: '1320px',
+            margin: '10px auto 0',
+            userSelect: 'none',
+            pointerEvents: 'none',
+            overflow: 'hidden',
+          }}
+        >
+          <div
+            style={{
+              textAlign: 'center',
+              fontFamily: "'Outfit', 'DM Sans', 'Noto Sans Telugu', system-ui, sans-serif",
+              fontWeight: 800,
+              fontSize: isMobile ? 'clamp(2.1rem, 10.5vw, 3.6rem)' : 'clamp(3rem, 8.8vw, 8.2rem)',
+              lineHeight: 0.9,
+              letterSpacing: '-0.035em',
+              color: 'transparent',
+              WebkitTextStroke: `1.5px ${strokeColor}`,
+              textTransform: 'uppercase',
+              whiteSpace: 'nowrap',
+              marginBottom: isMobile ? '-6px' : '-12px',
+            }}
+          >
+            {isTe ? 'వాస్తు సర్వస్వం' : 'Vastu Sarvaswam'}
           </div>
         </div>
-      </div>
-    </footer>
+      </footer>
+    </div>
   );
 }

@@ -31,7 +31,8 @@ import { carryUpperFloors } from './components/editor/floors';
 
 export default function App() {
   const [language, setLanguage] = useState('en'); 
-  const [activeTheme, setActiveTheme] = useState('light'); 
+  const [activeTheme] = useState('light');
+  const setActiveTheme = () => {}; 
   const [activeTab, setActiveTab] = useState(Platform.OS === 'web' ? 'home' : 'input'); 
   const [hasCalculated, setHasCalculated] = useState(false);
   const [selectedRoomId, setSelectedRoomId] = useState("");
@@ -54,7 +55,9 @@ export default function App() {
     }).start();
   }, [isSidebarExpanded]);
 
-  const [onboardingState, setOnboardingState] = useState('loading'); // 'loading', 'slides', 'transitioning', 'none'
+  const [onboardingState, setOnboardingState] = useState(
+    Platform.OS === 'web' ? 'transitioning' : 'loading'
+  ); // 'loading', 'slides', 'transitioning', 'none'
 
   // Check startup onboarding and auth state
   useEffect(() => {
@@ -108,6 +111,77 @@ export default function App() {
     crimson: crimsonTheme
   };
   const currentTheme = themeConfigs[activeTheme] || lightTheme;
+
+  // Load Google Fonts (Lora, DM Sans, IBM Plex Mono + Noto Sans Telugu) on web
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const linkId = 'autoplot-google-fonts';
+    const href = 'https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..500&family=IBM+Plex+Mono:wght@400;500;600&family=Lora:ital,wght@0,500..700;1,500&family=Noto+Sans+Telugu:wght@400;500;600;700&family=Outfit:wght@700;800&display=swap';
+    const existing = document.getElementById(linkId);
+    if (existing) {
+      existing.href = href;
+      return;
+    }
+    const link = document.createElement('link');
+    link.id = linkId;
+    link.rel = 'stylesheet';
+    link.href = href;
+    document.head.appendChild(link);
+  }, []);
+
+  // Permanently suppress Expo dev-only Fast Refresh corner badge from frame 0 (including intro screen)
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const styleId = 'autoplot-hide-fast-refresh';
+    let styleEl = document.getElementById(styleId);
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = styleId;
+      styleEl.textContent = `
+        .__expo_fast_refresh,
+        .__expo_fast_refresh_show,
+        div.__expo_fast_refresh,
+        div.__expo_fast_refresh_show,
+        #root > .__expo_fast_refresh,
+        #root .__expo_fast_refresh {
+          display: none !important;
+          visibility: hidden !important;
+          opacity: 0 !important;
+          width: 0 !important;
+          height: 0 !important;
+          padding: 0 !important;
+          margin: 0 !important;
+          border: 0 !important;
+          overflow: hidden !important;
+          pointer-events: none !important;
+          position: fixed !important;
+          left: -9999px !important;
+          bottom: -9999px !important;
+        }
+      `;
+      document.head.appendChild(styleEl);
+    }
+
+    const hideBadgeNodes = () => {
+      const nodes = document.querySelectorAll('.__expo_fast_refresh, .__expo_fast_refresh_show');
+      nodes.forEach((el) => {
+        el.style.setProperty('display', 'none', 'important');
+        el.style.setProperty('visibility', 'hidden', 'important');
+        el.style.setProperty('opacity', '0', 'important');
+        el.style.setProperty('pointer-events', 'none', 'important');
+      });
+    };
+    hideBadgeNodes();
+
+    const observer = new MutationObserver(hideBadgeNodes);
+    observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   // Global application state
   const [state, setState] = useState({
@@ -361,7 +435,7 @@ export default function App() {
                   <Text style={[
                     styles.miniRoomTextLabel, 
                     { color: currentTheme.colors.text },
-                    selectedRoomId === r.id && { color: '#1F3D2B', fontWeight: '700' }
+                    selectedRoomId === r.id && { color: currentTheme.colors.onAccent || '#FFFFFF', fontWeight: '700' }
                   ]}>
                     {r.name}
                   </Text>
@@ -539,7 +613,16 @@ export default function App() {
         )}
 
         {/* Center content Area */}
-        <View style={[styles.centerWorkspace, { backgroundColor: currentTheme.colors.background }]}>
+        <View
+          key={Platform.OS === 'web' && activeTab !== 'canvas' && activeTab !== 'editor' ? activeTab : 'static'}
+          style={[
+            styles.centerWorkspace,
+            { backgroundColor: currentTheme.colors.background, paddingTop: Platform.OS === 'web' && activeTab === 'canvas' ? 80 : 0 },
+            Platform.OS === 'web' && activeTab !== 'canvas' && activeTab !== 'editor' && {
+              animation: 'apTabEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both',
+            },
+          ]}
+        >
           {renderActiveComponent()}
         </View>
  
@@ -568,7 +651,7 @@ export default function App() {
 
     return (
       <View style={[styles.mainWrapper, { backgroundColor: currentTheme.colors.background }]}>
-        <View style={[styles.contentContainer, { paddingBottom: Platform.OS === 'web' ? 0 : 84 }]}>
+        <View style={[styles.contentContainer, { paddingBottom: Platform.OS === 'web' ? 0 : 84, paddingTop: Platform.OS === 'web' && activeTab === 'canvas' ? 80 : 0 }]}>
           {renderActiveComponent()}
         </View>
 
@@ -640,8 +723,8 @@ export default function App() {
 
   if (onboardingState === 'slides' || onboardingState === 'transitioning') {
     return (
-      <View style={[styles.container, { backgroundColor: '#FFFFFF' }]}>
-        <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent={true} />
+      <View style={[styles.container, { backgroundColor: currentTheme.colors.background }]}>
+        <StatusBar barStyle={activeTheme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent={true} />
         <OnboardingSlides 
           language={language}
           setLanguage={setLanguage}
@@ -656,12 +739,61 @@ export default function App() {
 
 
   return (
-    <View style={[styles.container, { backgroundColor: currentTheme.colors.background }]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: currentTheme.colors.background },
+        Platform.OS === 'web' && { animation: 'apPageFadeIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both' },
+      ]}
+    >
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent={true} />
       
       {Platform.OS === 'web' && (
         <style>
           {`
+            /* Global architectural typography & crisp rendering */
+            html, body, #root {
+              margin: 0;
+              padding: 0;
+              width: 100%;
+              overflow-x: hidden;
+              font-family: 'DM Sans', 'Noto Sans Telugu', system-ui, -apple-system, sans-serif;
+              background-color: ${currentTheme.colors.background};
+              color: ${currentTheme.colors.text};
+              line-height: 1.5;
+              -webkit-font-smoothing: antialiased;
+              -moz-osx-font-smoothing: grayscale;
+              text-rendering: optimizeLegibility;
+              overscroll-behavior-y: none;
+              transition: background-color 260ms ease, color 260ms ease;
+            }
+            @keyframes apTabEnter {
+              0% { opacity: 0; }
+              100% { opacity: 1; }
+            }
+            @media (prefers-reduced-motion: reduce) {
+              *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+              }
+            }
+            input, textarea, select, button {
+              font-family: 'DM Sans', 'Noto Sans Telugu', system-ui, -apple-system, sans-serif;
+            }
+            h1, h2, h3, h4 {
+              font-family: 'Lora', 'Noto Sans Telugu', Georgia, serif;
+              letter-spacing: -0.015em;
+            }
+            /* Hide Expo dev-only Fast Refresh corner badge */
+            #root .__expo_fast_refresh,
+            #root .__expo_fast_refresh_show,
+            div.__expo_fast_refresh,
+            div.__expo_fast_refresh_show {
+              display: none !important;
+              visibility: hidden !important;
+              opacity: 0 !important;
+              pointer-events: none !important;
+            }
             /* Hide scrollbars globally on web browser viewports */
             ::-webkit-scrollbar {
               display: none !important;
@@ -669,6 +801,13 @@ export default function App() {
             * {
               -ms-overflow-style: none !important;
               scrollbar-width: none !important;
+            }
+            @keyframes apPageFadeIn {
+              0% { opacity: 0; }
+              100% { opacity: 1; }
+            }
+            .ap-page-enter {
+              animation: apPageFadeIn 550ms cubic-bezier(0.22, 1, 0.36, 1) both;
             }
           `}
         </style>

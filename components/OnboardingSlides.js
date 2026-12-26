@@ -27,7 +27,7 @@ export default function OnboardingSlides({
   // On mobile devices, take up the entire screen.
   const isTabletOrDesktop = windowWidth > 768;
 
-  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [isTransitioning, setIsTransitioning] = useState(Boolean(autoStartTransition));
   const [lawnScaleX] = useState(new Animated.Value(0));
   const [groundFloorScaleY] = useState(new Animated.Value(0));
   const [firstFloorScaleY] = useState(new Animated.Value(0));
@@ -54,7 +54,7 @@ export default function OnboardingSlides({
       titleTe: "ఆయ & వ్యయ వాస్తు లెక్కలు",
       descEn: "Ensure spiritual harmony with built-in Vedic mathematics verifying room dimensions, placement compliance, and directional alignments.",
       descTe: "గదుల కొలతలు, సరైన స్థానాలు మరియు దిశా అమరికలను వేద గణిత శాస్త్రం ఆధారంగా సరిచూసుకొని మీ ఇంట్లో సుఖశాంతులను పెంపొందించుకోండి.",
-      color: "#FBBF24"
+      color: "#EBDCC3"
     },
     {
       type: "export",
@@ -66,10 +66,36 @@ export default function OnboardingSlides({
     }
   ];
 
+  const finishTimerRef = React.useRef(null);
+  const pulseTimerRef = React.useRef(null);
+  const [webFadeOut, setWebFadeOut] = React.useState(false);
+
+  React.useEffect(() => {
+    return () => {
+      if (finishTimerRef.current) clearTimeout(finishTimerRef.current);
+      if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
+    };
+  }, []);
+
   const startTransition = () => {
     setIsTransitioning(true);
-    
-    // Reset all animated values
+    setWebFadeOut(false);
+
+    if (Platform.OS === 'web') {
+      const reduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const holdMs = reduced ? 300 : 3300;
+      const fadeMs = reduced ? 180 : 750;
+      if (finishTimerRef.current) clearTimeout(finishTimerRef.current);
+      finishTimerRef.current = setTimeout(() => {
+        setWebFadeOut(true);
+        finishTimerRef.current = setTimeout(() => {
+          onFinish();
+        }, fadeMs);
+      }, holdMs);
+      return;
+    }
+
+    // Reset all animated values (native mobile path unchanged)
     lawnScaleX.setValue(0);
     groundFloorScaleY.setValue(0);
     firstFloorScaleY.setValue(0);
@@ -147,7 +173,7 @@ export default function OnboardingSlides({
     ]).start();
 
     // Loop a gentle pulsing effect on the glow after it completes
-    setTimeout(() => {
+    pulseTimerRef.current = setTimeout(() => {
       Animated.loop(
         Animated.sequence([
           Animated.timing(glowOpacity, {
@@ -165,7 +191,7 @@ export default function OnboardingSlides({
     }, 2800);
 
     // Fade out overlay after 3.8 seconds and finalize redirect to home page
-    setTimeout(() => {
+    finishTimerRef.current = setTimeout(() => {
       Animated.timing(screenFadeAnim, {
         toValue: 0,
         duration: 600,
@@ -232,7 +258,7 @@ export default function OnboardingSlides({
             
             {/* Floating golden ruler scale */}
             <View style={styles.floatingScale}>
-              <Ionicons name="resize-outline" size={20} color="#1F3D2B" />
+              <Ionicons name="resize-outline" size={20} color="#7A182B" />
               <Text style={styles.scaleText}>40' × 30'</Text>
             </View>
           </View>
@@ -263,8 +289,8 @@ export default function OnboardingSlides({
               <Text style={styles.badgeText}>Yoni Matches</Text>
             </View>
             <View style={[styles.floatingBadge, { bottom: 20, left: 10, backgroundColor: theme.colors.accent }]}>
-              <Ionicons name="star" size={14} color="#1F3D2B" />
-              <Text style={[styles.badgeText, { color: '#1F3D2B' }]}>Aya Compliance</Text>
+              <Ionicons name="star" size={14} color="#7A182B" />
+              <Text style={[styles.badgeText, { color: '#7A182B' }]}>Aya Compliance</Text>
             </View>
           </View>
         );
@@ -305,6 +331,271 @@ export default function OnboardingSlides({
   const currentData = slides[currentSlide];
 
   if (isTransitioning) {
+    // Ultra-smooth 60fps GPU-accelerated SVG Blueprint & Brass Compass intro for Web
+    if (Platform.OS === 'web') {
+      const ticks = Array.from({ length: 36 }, (_, i) => i);
+      return (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 99999,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: '#F2E9DA',
+            overflow: 'hidden',
+            opacity: webFadeOut ? 0 : 1,
+            transform: webFadeOut ? 'scale(1.02)' : 'scale(1)',
+            transition: 'opacity 750ms cubic-bezier(0.22, 1, 0.36, 1), transform 750ms cubic-bezier(0.22, 1, 0.36, 1)',
+            pointerEvents: webFadeOut ? 'none' : 'auto',
+          }}
+        >
+          <style>{`
+            @keyframes apGridIn {
+              0% { opacity: 0; }
+              100% { opacity: 1; }
+            }
+            @keyframes apDraw {
+              0% { stroke-dashoffset: var(--ap-len, 600); opacity: 0; }
+              15% { opacity: 1; }
+              100% { stroke-dashoffset: 0; opacity: 1; }
+            }
+            @keyframes apFadeRise {
+              0% { opacity: 0; transform: translateY(14px); }
+              100% { opacity: 1; transform: translateY(0); }
+            }
+            @keyframes apCompassSettle {
+              0% { opacity: 0; transform: rotate(-68deg) scale(0.88); }
+              22% { opacity: 1; }
+              55% { transform: rotate(14deg) scale(1); }
+              74% { transform: rotate(-5deg) scale(1); }
+              88% { transform: rotate(2deg) scale(1); }
+              100% { opacity: 1; transform: rotate(0deg) scale(1); }
+            }
+            @keyframes apRingTurn {
+              0% { opacity: 0; transform: rotate(-28deg) scale(0.94); }
+              100% { opacity: 1; transform: rotate(0deg) scale(1); }
+            }
+            @keyframes apGlowBreath {
+              0% { opacity: 0; transform: scale(0.86); }
+              50% { opacity: 1; transform: scale(1.04); }
+              100% { opacity: 0.65; transform: scale(1); }
+            }
+            @keyframes apProgress {
+              0% { transform: scaleX(0); }
+              100% { transform: scaleX(1); }
+            }
+            @media (prefers-reduced-motion: reduce) {
+              .ap-anim { animation-duration: 0.01ms !important; animation-delay: 0ms !important; }
+            }
+          `}</style>
+
+          {/* Subtle architectural blueprint drafting grid */}
+          <div
+            className="ap-anim"
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              backgroundImage:
+                'linear-gradient(to right, rgba(122, 24, 43, 0.065) 1px, transparent 1px), linear-gradient(to bottom, rgba(122, 24, 43, 0.065) 1px, transparent 1px)',
+              backgroundSize: '36px 36px',
+              animation: 'apGridIn 900ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
+            }}
+          />
+
+          {/* Soft ambient brass glow */}
+          <div
+            className="ap-anim"
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              width: '420px',
+              height: '420px',
+              borderRadius: '50%',
+              background: 'radial-gradient(circle, rgba(122, 24, 43, 0.12) 0%, rgba(122, 24, 43, 0.02) 48%, transparent 72%)',
+              animation: 'apGlowBreath 2600ms cubic-bezier(0.22, 1, 0.36, 1) 400ms both',
+              pointerEvents: 'none',
+            }}
+          />
+
+          {/* Center Architectural Mandala & Brass Compass */}
+          <div style={{ position: 'relative', width: '240px', height: '240px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg width="240" height="240" viewBox="0 0 240 240" fill="none" style={{ overflow: 'visible' }}>
+              {/* Outer circular degree ring */}
+              <g className="ap-anim" style={{ transformOrigin: '120px 120px', animation: 'apRingTurn 1400ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both' }}>
+                <circle
+                  cx="120"
+                  cy="120"
+                  r="104"
+                  stroke="#7A182B"
+                  strokeWidth="1.2"
+                  strokeOpacity="0.32"
+                  strokeDasharray="654"
+                  style={{ '--ap-len': 654, opacity: 0, animation: 'apDraw 1350ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both' }}
+                />
+                {ticks.map((i) => {
+                  const major = i % 9 === 0;
+                  const mid = i % 3 === 0;
+                  const angle = i * 10;
+                  const y1 = major ? 12 : mid ? 16 : 19;
+                  const y2 = 24;
+                  return (
+                    <line
+                      key={i}
+                      x1="120"
+                      y1={y1}
+                      x2="120"
+                      y2={y2}
+                      stroke={major ? '#7A182B' : '#8A6D6F'}
+                      strokeWidth={major ? 2.2 : mid ? 1.2 : 0.8}
+                      strokeOpacity={major ? 1 : 0.45}
+                      strokeLinecap="round"
+                      transform={`rotate(${angle} 120 120)`}
+                    />
+                  );
+                })}
+                {/* Cardinal Direction Letters */}
+                <text x="120" y="7" textAnchor="middle" fill="#7A182B" fontSize="10" fontWeight="700" fontFamily="'IBM Plex Mono', monospace" letterSpacing="1">N</text>
+                <text x="234" y="123" textAnchor="middle" fill="#6E5458" fontSize="9" fontWeight="600" fontFamily="'IBM Plex Mono', monospace">E</text>
+                <text x="120" y="238" textAnchor="middle" fill="#6E5458" fontSize="9" fontWeight="600" fontFamily="'IBM Plex Mono', monospace">S</text>
+                <text x="2" y="123" textAnchor="start" fill="#6E5458" fontSize="9" fontWeight="600" fontFamily="'IBM Plex Mono', monospace">W</text>
+              </g>
+
+              {/* Outer Square Plot Frame */}
+              <rect
+                className="ap-anim"
+                x="56"
+                y="56"
+                width="128"
+                height="128"
+                rx="3"
+                stroke="#7A182B"
+                strokeWidth="1.8"
+                strokeDasharray="512"
+                style={{ '--ap-len': 512, opacity: 0, animation: 'apDraw 1150ms cubic-bezier(0.22, 1, 0.36, 1) 250ms both' }}
+              />
+
+              {/* 3x3 Vastu Purusha Mandala Internal Grid */}
+              <g stroke="#7A182B" strokeWidth="0.9" strokeOpacity="0.34" strokeDasharray="128">
+                <line className="ap-anim" x1="98.6" y1="56" x2="98.6" y2="184" style={{ '--ap-len': 128, opacity: 0, animation: 'apDraw 850ms cubic-bezier(0.22, 1, 0.36, 1) 600ms both' }} />
+                <line className="ap-anim" x1="141.3" y1="56" x2="141.3" y2="184" style={{ '--ap-len': 128, opacity: 0, animation: 'apDraw 850ms cubic-bezier(0.22, 1, 0.36, 1) 680ms both' }} />
+                <line className="ap-anim" x1="56" y1="98.6" x2="184" y2="98.6" style={{ '--ap-len': 128, opacity: 0, animation: 'apDraw 850ms cubic-bezier(0.22, 1, 0.36, 1) 760ms both' }} />
+                <line className="ap-anim" x1="56" y1="141.3" x2="184" y2="141.3" style={{ '--ap-len': 128, opacity: 0, animation: 'apDraw 850ms cubic-bezier(0.22, 1, 0.36, 1) 840ms both' }} />
+              </g>
+
+              {/* Rotated Inner Sacred Square */}
+              <rect
+                className="ap-anim"
+                x="82"
+                y="82"
+                width="76"
+                height="76"
+                rx="2"
+                transform="rotate(45 120 120)"
+                stroke="#7A182B"
+                strokeWidth="1.3"
+                strokeOpacity="0.72"
+                strokeDasharray="304"
+                style={{ '--ap-len': 304, opacity: 0, animation: 'apDraw 1050ms cubic-bezier(0.22, 1, 0.36, 1) 820ms both' }}
+              />
+
+              {/* Architectural Centre Brahmasthan Circle */}
+              <circle
+                className="ap-anim"
+                cx="120"
+                cy="120"
+                r="22"
+                fill="#FBF7F0"
+                stroke="#7A182B"
+                strokeWidth="1.4"
+                strokeDasharray="139"
+                style={{ '--ap-len': 139, opacity: 0, animation: 'apDraw 900ms cubic-bezier(0.22, 1, 0.36, 1) 900ms both' }}
+              />
+
+              {/* Smoothly settling Brass Compass Needle */}
+              <g className="ap-anim" style={{ transformOrigin: '120px 120px', animation: 'apCompassSettle 1900ms cubic-bezier(0.22, 1, 0.36, 1) 750ms both' }}>
+                <path d="M120 68 L128.5 120 H111.5 Z" fill="#7A182B" />
+                <path d="M120 172 L128.5 120 H111.5 Z" fill="#2E1016" opacity="0.82" />
+                <circle cx="120" cy="120" r="6" fill="#FBF7F0" stroke="#7A182B" strokeWidth="2" />
+                <circle cx="120" cy="120" r="2.2" fill="#7A182B" />
+              </g>
+            </svg>
+          </div>
+
+          {/* Original Title & Subtitle gliding smoothly in */}
+          <div
+            className="ap-anim"
+            style={{
+              marginTop: '28px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: '8px',
+              animation: 'apFadeRise 850ms cubic-bezier(0.22, 1, 0.36, 1) 650ms both',
+              position: 'relative',
+              zIndex: 2,
+            }}
+          >
+            <h1
+              style={{
+                margin: 0,
+                fontSize: '24px',
+                fontWeight: '700',
+                letterSpacing: '-0.3px',
+                color: '#2E1016',
+                fontFamily: "'Lora', 'Noto Sans Telugu', Georgia, serif",
+                textAlign: 'center',
+              }}
+            >
+              {isTe ? 'వాస్తు ప్లానర్ సిద్ధమౌతోంది' : 'Building Your Vastu Layout'}
+            </h1>
+            <p
+              style={{
+                margin: 0,
+                fontSize: '13.5px',
+                color: '#6E5458',
+                fontFamily: "'DM Sans', 'Noto Sans Telugu', system-ui, sans-serif",
+                textAlign: 'center',
+                padding: '0 24px',
+                lineHeight: '20px',
+              }}
+            >
+              {isTe
+                ? 'మీ కోసం అత్యంత ఖచ్చితమైన స్థల నివేదికలను సిద్ధం చేస్తున్నాము...'
+                : 'Setting up dimensions & Aya-Vyaya tables...'}
+            </p>
+
+            {/* Minimal hairline progress rule */}
+            <div
+              style={{
+                marginTop: '14px',
+                width: '148px',
+                height: '2px',
+                borderRadius: '2px',
+                backgroundColor: 'rgba(122, 24, 43, 0.14)',
+                overflow: 'hidden',
+              }}
+            >
+              <div
+                className="ap-anim"
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  backgroundColor: '#7A182B',
+                  transformOrigin: 'left center',
+                  animation: 'apProgress 3100ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both',
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Native mobile transition path (unchanged)
     // Ground floor heights: 70px -> translation 35px
     const groundFloorTranslateY = groundFloorScaleY.interpolate({
       inputRange: [0, 1],
@@ -335,159 +626,163 @@ export default function OnboardingSlides({
     });
 
     return (
-      <Animated.View style={[styles.container, { backgroundColor: '#FFFFFF', opacity: screenFadeAnim }]}>
+      <Animated.View style={[styles.container, { backgroundColor: '#F2E9DA', opacity: screenFadeAnim }]}>
         <StatusBar barStyle="dark-content" />
+        {/* Architectural Drafting Grid Backdrop */}
+        {Platform.OS === 'web' && (
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              backgroundImage: 'linear-gradient(to right, rgba(122, 24, 43,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(122, 24, 43,0.06) 1px, transparent 1px)',
+              backgroundSize: '32px 32px',
+            }}
+          />
+        )}
         <View style={styles.animationCentering}>
-          
-          {/* Main House Building Canvas */}
-          <View style={styles.houseCanvas}>
-            
-            {/* Glow Aura behind the house */}
-            <Animated.View style={[
-              styles.houseGlow,
-              {
-                opacity: glowOpacity,
-                transform: [{ scale: glowScale }]
-              }
-            ]} />
-
-            {/* Chimney structure on top roof */}
-            <Animated.View style={[
-              styles.houseChimney,
-              {
-                opacity: roofScaleY,
-                transform: [{ translateY: mainRoofTranslateY }, { scale: detailsScale }]
-              }
-            ]} />
-
-            {/* Main Top Pitch Roof */}
-            <Animated.View style={[
-              styles.mainTopRoof,
-              {
-                opacity: roofScaleY,
-                transform: [{ translateY: mainRoofTranslateY }]
-              }
-            ]} />
-
-            {/* Peak Vastu Star on Top Roof */}
-            <Animated.View style={[
-              styles.roofStar,
-              {
-                opacity: detailsScale,
-                transform: [{ scale: detailsScale }]
-              }
-            ]}>
-              <Ionicons name="star" size={16} color="#FBBF24" />
-            </Animated.View>
-
-            {/* Asymmetric First Floor Block */}
-            <Animated.View style={[
-              styles.firstFloorBlock,
-              {
-                transform: [
-                  { scaleY: firstFloorScaleY },
-                  { translateY: firstFloorTranslateY }
-                ]
-              }
-            ]}>
-              {/* First Floor Window */}
-              <Animated.View style={[styles.firstFloorWindow, { transform: [{ scale: detailsScale }] }]}>
-                <View style={styles.windowPanesH} />
-                <View style={styles.windowPanesV} />
-              </Animated.View>
-            </Animated.View>
-
-            {/* Modern Balcony Slab & Glass Railing */}
-            <Animated.View style={[
-              styles.balconySlab,
-              {
-                transform: [{ scaleX: balconyScaleX }]
-              }
-            ]}>
-              {/* Glass Railing Details */}
+            <View style={styles.blueprintStageCard}>
+            {/* Main House Building Canvas */}
+            <View style={styles.houseCanvas}>
+              {/* Glow Aura behind the house */}
               <Animated.View style={[
-                styles.balconyRailing,
+                styles.houseGlow,
+                {
+                  opacity: glowOpacity,
+                  transform: [{ scale: glowScale }]
+                }
+              ]} />
+
+              {/* Chimney structure on top roof */}
+              <Animated.View style={[
+                styles.houseChimney,
+                {
+                  opacity: roofScaleY,
+                  transform: [{ translateY: mainRoofTranslateY }, { scale: detailsScale }]
+                }
+              ]} />
+
+              {/* Main Top Pitch Roof */}
+              <Animated.View style={[
+                styles.mainTopRoof,
+                {
+                  opacity: roofScaleY,
+                  transform: [{ translateY: mainRoofTranslateY }]
+                }
+              ]} />
+
+              {/* Peak Vastu Compass Star on Top Roof */}
+              <Animated.View style={[
+                styles.roofStar,
                 {
                   opacity: detailsScale,
-                  transform: [{ scaleY: detailsScale }]
+                  transform: [{ scale: detailsScale }]
                 }
               ]}>
-                <View style={styles.railingBar} />
-                <View style={styles.railingBar} />
-                <View style={styles.railingBar} />
+                <Ionicons name="compass" size={18} color="#8B1E32" />
               </Animated.View>
-            </Animated.View>
 
-            {/* Ground Floor Side Slanted Roof Wedge */}
-            <Animated.View style={[
-              styles.sideSlantedRoof,
-              {
-                opacity: roofScaleY,
-                transform: [{ translateY: sideRoofTranslateY }]
-              }
-            ]} />
-
-            {/* Ground Floor Block */}
-            <Animated.View style={[
-              styles.groundFloorBlock,
-              {
-                transform: [
-                  { scaleY: groundFloorScaleY },
-                  { translateY: groundFloorTranslateY }
-                ]
-              }
-            ]}>
-              {/* Double Doors and Ground Window */}
-              <View style={styles.groundDetailsRow}>
-                {/* Large Grid Window */}
-                <Animated.View style={[styles.groundWindow, { transform: [{ scale: detailsScale }] }]}>
+              {/* Asymmetric First Floor Block */}
+              <Animated.View style={[
+                styles.firstFloorBlock,
+                {
+                  transform: [
+                    { scaleY: firstFloorScaleY },
+                    { translateY: firstFloorTranslateY }
+                  ]
+                }
+              ]}>
+                {/* First Floor Window */}
+                <Animated.View style={[styles.firstFloorWindow, { transform: [{ scale: detailsScale }] }]}>
                   <View style={styles.windowPanesH} />
                   <View style={styles.windowPanesV} />
                 </Animated.View>
+              </Animated.View>
 
-                {/* Arched Double Door */}
-                <Animated.View style={[styles.archedDoubleDoor, { transform: [{ scale: detailsScale }] }]}>
-                  <View style={styles.doorHandleLeft} />
-                  <View style={styles.doorHandleRight} />
+              {/* Modern Balcony Slab & Glass Railing */}
+              <Animated.View style={[
+                styles.balconySlab,
+                {
+                  transform: [{ scaleX: balconyScaleX }]
+                }
+              ]}>
+                <Animated.View style={[
+                  styles.balconyRailing,
+                  {
+                    opacity: detailsScale,
+                    transform: [{ scaleY: detailsScale }]
+                  }
+                ]}>
+                  <View style={styles.railingBar} />
+                  <View style={styles.railingBar} />
+                  <View style={styles.railingBar} />
                 </Animated.View>
-              </View>
-            </Animated.View>
+              </Animated.View>
 
-            {/* Landscaping Tree on Left Side */}
-            <Animated.View style={[
-              styles.landscapingTree,
-              {
-                transform: [{ scale: treeScale }]
-              }
-            ]}>
-              {/* Trunk */}
-              <View style={styles.treeTrunk} />
-              {/* Leaves circles */}
-              <View style={styles.treeLeaves} />
-            </Animated.View>
+              {/* Ground Floor Side Slanted Roof Wedge */}
+              <Animated.View style={[
+                styles.sideSlantedRoof,
+                {
+                  opacity: roofScaleY,
+                  transform: [{ translateY: sideRoofTranslateY }]
+                }
+              ]} />
 
-            {/* Ground Baseline (Lawn/Patio Line) */}
-            <Animated.View style={[
-              styles.houseFoundation,
-              {
-                transform: [{ scaleX: lawnScaleX }]
-              }
-            ]} />
+              {/* Ground Floor Block */}
+              <Animated.View style={[
+                styles.groundFloorBlock,
+                {
+                  transform: [
+                    { scaleY: groundFloorScaleY },
+                    { translateY: groundFloorTranslateY }
+                  ]
+                }
+              ]}>
+                <View style={styles.groundDetailsRow}>
+                  <Animated.View style={[styles.groundWindow, { transform: [{ scale: detailsScale }] }]}>
+                    <View style={styles.windowPanesH} />
+                    <View style={styles.windowPanesV} />
+                  </Animated.View>
 
+                  <Animated.View style={[styles.archedDoubleDoor, { transform: [{ scale: detailsScale }] }]}>
+                    <View style={styles.doorHandleLeft} />
+                    <View style={styles.doorHandleRight} />
+                  </Animated.View>
+                </View>
+              </Animated.View>
+
+              {/* Landscaping Tree on Left Side */}
+              <Animated.View style={[
+                styles.landscapingTree,
+                {
+                  transform: [{ scale: treeScale }]
+                }
+              ]}>
+                <View style={styles.treeTrunk} />
+                <View style={styles.treeLeaves} />
+              </Animated.View>
+
+              {/* Ground Baseline */}
+              <Animated.View style={[
+                styles.houseFoundation,
+                {
+                  transform: [{ scaleX: lawnScaleX }]
+                }
+              ]} />
+            </View>
           </View>
 
           {/* Calibrating Texts */}
-          <Animated.View style={{ opacity: textFadeAnim, alignItems: 'center', marginTop: 36, gap: 8 }}>
-            <Text style={[styles.animTitle, { color: '#1F3D2B' }]}>
+          <Animated.View style={{ opacity: textFadeAnim, alignItems: 'center', marginTop: 28, gap: 6 }}>
+            <Text style={[styles.animTitle, { color: '#7A182B' }]}>
               {isTe ? "వాస్తు ప్లానర్ సిద్ధమౌతోంది" : "Building Your Vastu Layout"}
             </Text>
-            <Text style={[styles.animSubtitle, { color: '#6B7280' }]}>
+            <Text style={[styles.animSubtitle, { color: '#52606D' }]}>
               {isTe 
                 ? "మీ కోసం అత్యంత ఖచ్చితమైన స్థల నివేదికలను సిద్ధం చేస్తున్నాము..." 
                 : "Setting up dimensions & Aya-Vyaya tables..."}
             </Text>
           </Animated.View>
-
         </View>
       </Animated.View>
     );
@@ -739,14 +1034,14 @@ const styles = StyleSheet.create({
   blueprintText: {
     fontSize: 8,
     fontWeight: '700',
-    color: '#1F3D2B',
+    color: '#7A182B',
     opacity: 0.8,
   },
   floatingScale: {
     position: 'absolute',
     bottom: 25,
     right: 25,
-    backgroundColor: '#FBBF24',
+    backgroundColor: '#EBDCC3',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -762,7 +1057,7 @@ const styles = StyleSheet.create({
   scaleText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#1F3D2B',
+    color: '#7A182B',
   },
   mandalaOuter: {
     width: 170,
@@ -965,27 +1260,56 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 24,
   },
+  blueprintStageCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#D5C3AA',
+    borderRadius: 16,
+    paddingHorizontal: 28,
+    paddingTop: 16,
+    paddingBottom: 24,
+    alignItems: 'center',
+    boxShadow: '0 18px 45px rgba(62, 15, 26, 0.08)',
+  },
+  stageCornerLabel: {
+    width: 240,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E8E3D9',
+  },
+  stageMonoLabel: {
+    fontSize: 9.5,
+    fontWeight: '600',
+    letterSpacing: 1.2,
+    color: '#8B1E32',
+    ...Platform.select({
+      web: { fontFamily: "'IBM Plex Mono', 'Noto Sans Telugu', monospace" },
+    }),
+  },
   houseCanvas: {
     width: 240,
-    height: 240,
+    height: 220,
     justifyContent: 'flex-end',
     alignItems: 'center',
     position: 'relative',
   },
   houseGlow: {
     position: 'absolute',
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: 'rgba(251, 191, 36, 0.07)',
-    bottom: 10,
+    width: 210,
+    height: 210,
+    borderRadius: 105,
+    backgroundColor: 'rgba(139, 30, 50, 0.09)',
+    bottom: 8,
   },
   houseChimney: {
     width: 14,
     height: 26,
-    borderWidth: 2.5,
-    borderColor: '#1F3D2B',
-    backgroundColor: '#FBBF24',
+    borderWidth: 2,
+    borderColor: '#7A182B',
+    backgroundColor: '#8B1E32',
     position: 'absolute',
     bottom: 148,
     left: 52,
@@ -998,24 +1322,24 @@ const styles = StyleSheet.create({
     borderBottomWidth: 32,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
-    borderBottomColor: '#1F3D2B',
+    borderBottomColor: '#7A182B',
     position: 'absolute',
     bottom: 135,
     left: 40,
   },
   roofStar: {
     position: 'absolute',
-    bottom: 165,
-    left: 86,
+    bottom: 168,
+    left: 85,
     zIndex: 10,
   },
   firstFloorBlock: {
     width: 90,
     height: 60,
-    borderWidth: 3.5,
-    borderColor: '#1F3D2B',
+    borderWidth: 3,
+    borderColor: '#7A182B',
     borderBottomWidth: 0,
-    backgroundColor: '#F1F3F5',
+    backgroundColor: '#E6D9C3',
     position: 'absolute',
     bottom: 75,
     left: 45,
@@ -1025,10 +1349,10 @@ const styles = StyleSheet.create({
   firstFloorWindow: {
     width: 28,
     height: 28,
-    borderWidth: 2.5,
-    borderColor: '#1F3D2B',
+    borderWidth: 2,
+    borderColor: '#7A182B',
     backgroundColor: '#FFFFFF',
-    borderRadius: 4,
+    borderRadius: 3,
     position: 'relative',
   },
   windowPanesH: {
@@ -1036,23 +1360,23 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     top: '48%',
-    height: 2,
-    backgroundColor: '#1F3D2B',
+    height: 1.8,
+    backgroundColor: '#7A182B',
   },
   windowPanesV: {
     position: 'absolute',
     top: 0,
     bottom: 0,
     left: '48%',
-    width: 2,
-    backgroundColor: '#1F3D2B',
+    width: 1.8,
+    backgroundColor: '#7A182B',
   },
   balconySlab: {
     width: 55,
     height: 6,
-    backgroundColor: '#FBBF24',
-    borderWidth: 2.5,
-    borderColor: '#1F3D2B',
+    backgroundColor: '#8B1E32',
+    borderWidth: 2,
+    borderColor: '#7A182B',
     position: 'absolute',
     bottom: 75,
     left: 30,
@@ -1061,10 +1385,10 @@ const styles = StyleSheet.create({
   balconyRailing: {
     width: 48,
     height: 16,
-    borderLeftWidth: 2,
-    borderRightWidth: 2,
-    borderTopWidth: 2,
-    borderColor: '#1F3D2B',
+    borderLeftWidth: 1.8,
+    borderRightWidth: 1.8,
+    borderTopWidth: 1.8,
+    borderColor: '#7A182B',
     position: 'absolute',
     bottom: 6,
     left: 3,
@@ -1073,9 +1397,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   railingBar: {
-    width: 2,
+    width: 1.5,
     height: '100%',
-    backgroundColor: '#1F3D2B',
+    backgroundColor: '#7A182B',
   },
   sideSlantedRoof: {
     width: 0,
@@ -1084,7 +1408,7 @@ const styles = StyleSheet.create({
     borderRightWidth: 0,
     borderBottomWidth: 18,
     borderLeftColor: 'transparent',
-    borderBottomColor: '#1F3D2B',
+    borderBottomColor: '#7A182B',
     position: 'absolute',
     bottom: 75,
     right: 15,
@@ -1092,10 +1416,10 @@ const styles = StyleSheet.create({
   groundFloorBlock: {
     width: 140,
     height: 70,
-    borderWidth: 3.5,
-    borderColor: '#1F3D2B',
+    borderWidth: 3,
+    borderColor: '#7A182B',
     borderBottomWidth: 0,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#F2E9DA',
     position: 'absolute',
     bottom: 5,
     right: 15,
@@ -1111,19 +1435,19 @@ const styles = StyleSheet.create({
   groundWindow: {
     width: 32,
     height: 32,
-    borderWidth: 2.5,
-    borderColor: '#1F3D2B',
+    borderWidth: 2,
+    borderColor: '#7A182B',
     backgroundColor: '#FFFFFF',
-    borderRadius: 4,
+    borderRadius: 3,
     marginBottom: 12,
     position: 'relative',
   },
   archedDoubleDoor: {
     width: 36,
     height: 46,
-    borderWidth: 2.5,
-    borderColor: '#1F3D2B',
-    backgroundColor: '#FBBF24',
+    borderWidth: 2,
+    borderColor: '#7A182B',
+    backgroundColor: '#8B1E32',
     borderBottomWidth: 0,
     borderTopLeftRadius: 18,
     borderTopRightRadius: 18,
@@ -1134,14 +1458,14 @@ const styles = StyleSheet.create({
   doorHandleLeft: {
     width: 2,
     height: 8,
-    backgroundColor: '#1F3D2B',
+    backgroundColor: '#7A182B',
     alignSelf: 'center',
     marginRight: 1,
   },
   doorHandleRight: {
     width: 2,
     height: 8,
-    backgroundColor: '#1F3D2B',
+    backgroundColor: '#7A182B',
     alignSelf: 'center',
     marginLeft: 1,
   },
@@ -1155,38 +1479,44 @@ const styles = StyleSheet.create({
     zIndex: 5,
   },
   treeTrunk: {
-    width: 4,
+    width: 3.5,
     height: 24,
-    backgroundColor: '#1F3D2B',
+    backgroundColor: '#7A182B',
   },
   treeLeaves: {
     width: 30,
     height: 30,
     borderRadius: 15,
-    borderWidth: 3,
-    borderColor: '#1F3D2B',
-    backgroundColor: '#10B981',
+    borderWidth: 2.5,
+    borderColor: '#7A182B',
+    backgroundColor: '#3B6E5C',
     position: 'absolute',
     top: 0,
   },
   houseFoundation: {
-    width: 200,
-    height: 5,
-    backgroundColor: '#1F3D2B',
-    borderRadius: 3,
+    width: 210,
+    height: 4,
+    backgroundColor: '#7A182B',
+    borderRadius: 2,
     position: 'absolute',
     bottom: 0,
   },
   animTitle: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '700',
     textAlign: 'center',
-    letterSpacing: 0.5,
+    letterSpacing: -0.3,
+    ...Platform.select({
+      web: { fontFamily: "'Plus Jakarta Sans', 'Noto Sans Telugu', sans-serif" },
+    }),
   },
   animSubtitle: {
     fontSize: 13,
     textAlign: 'center',
-    lineHeight: 18,
+    lineHeight: 19,
     paddingHorizontal: 20,
+    ...Platform.select({
+      web: { fontFamily: "'Inter', 'Noto Sans Telugu', sans-serif" },
+    }),
   }
 });

@@ -6,6 +6,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { formatMeasurement, UNIT_TYPES } from './units';
+import { fontFamilies } from '../../constants/theme';
 
 export default function EditorStatusBar({
   cursorWorldPos = { x: 0, y: 0 },
@@ -172,12 +173,12 @@ const styles = StyleSheet.create({
   coordText: {
     fontSize: 11,
     color: '#64748B',
-    fontFamily: 'Segoe UI, sans-serif',
+    fontFamily: fontFamilies.mono,
   },
   counterText: {
     fontSize: 11,
     color: '#64748B',
-    fontFamily: 'Segoe UI, sans-serif',
+    fontFamily: fontFamilies.mono,
   },
   boldText: {
     fontWeight: '700',

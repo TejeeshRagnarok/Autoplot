@@ -20,20 +20,22 @@ import WorkflowCarousel from './PeopleCarousel';
 import VastuHouse3D from './three/VastuHouse3D';
 import TiltCard from './three/TiltCard';
 import FloatingObject3D from './three/FloatingObject3D';
+import NewsletterVisual from './NewsletterVisual.web';
+import HeroBackdrop3D from './HeroBackdrop3D.web';
 
 const SERVICE_OBJECTS = { input: 'grid', core: 'gyro', pdf: 'doc' };
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Scroll Reveal Animation Wrapper for Website view: sections swing up out of a 3D tilt
-const RevealWrapper = ({ children, delay = 0, duration = 900, xOffset = 0, yOffset = 30, tilt = 10, align = 'center', style }) => {
-  const animatedValue = useRef(new Animated.Value(prefersReducedMotion() ? 1 : 0)).current;
+// Silky 60fps GPU-composited scroll reveal wrapper (zero JS-thread jank on WebGL mount)
+const RevealWrapper = ({ children, delay = 0, duration = 680, xOffset = 0, yOffset = 22, align = 'center', style }) => {
+  const reduced = prefersReducedMotion();
   const viewRef = useRef(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(reduced);
 
   useEffect(() => {
-    if (prefersReducedMotion() || Platform.OS !== 'web' || typeof window === 'undefined' || !window.IntersectionObserver) {
+    if (reduced || Platform.OS !== 'web' || typeof window === 'undefined' || !window.IntersectionObserver) {
       setIsVisible(true);
       return;
     }
@@ -41,13 +43,13 @@ const RevealWrapper = ({ children, delay = 0, duration = 900, xOffset = 0, yOffs
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setIsVisible(true);
+          requestAnimationFrame(() => setIsVisible(true));
           observer.disconnect();
         }
       },
       {
-        threshold: 0.05,
-        rootMargin: '0px 0px -50px 0px',
+        threshold: 0.04,
+        rootMargin: '0px 0px -24px 0px',
       }
     );
 
@@ -55,63 +57,40 @@ const RevealWrapper = ({ children, delay = 0, duration = 900, xOffset = 0, yOffs
     if (el) {
       observer.observe(el);
     } else {
-      setIsVisible(true);
+      requestAnimationFrame(() => setIsVisible(true));
     }
 
     return () => {
       observer.disconnect();
     };
-  }, []);
+  }, [reduced]);
 
-  useEffect(() => {
-    if (isVisible) {
-      Animated.timing(animatedValue, {
-        toValue: 1,
-        duration: duration,
-        delay: delay,
-        easing: Easing.bezier(0.22, 1, 0.36, 1),
-        useNativeDriver: true,
-      }).start();
-    }
-  }, [isVisible]);
-
-  const translateY = animatedValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: [yOffset, 0],
-  });
-
-  const translateX = animatedValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: [xOffset, 0],
-  });
-
-  const rotateX = animatedValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: [`${tilt}deg`, '0deg'],
-  });
-
-  const rotateY = animatedValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: [`${xOffset === 0 ? 0 : xOffset > 0 ? -tilt : tilt}deg`, '0deg'],
-  });
-
-  const scale = animatedValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.96, 1],
-  });
+  const tx = isVisible ? 0 : Math.min(28, Math.max(-28, xOffset * 0.6));
+  const ty = isVisible ? 0 : Math.min(26, Math.max(-26, yOffset * 0.7));
 
   return (
-    <View ref={viewRef} style={[{ width: '100%', alignItems: align }, style]}>
-      <Animated.View
-        style={{
-          opacity: animatedValue,
-          transform: [{ perspective: 1000 }, { translateY }, { translateX }, { rotateX }, { rotateY }, { scale }],
+    <View
+      ref={viewRef}
+      style={[
+        {
           width: '100%',
           alignItems: align,
-        }}
-      >
-        {children}
-      </Animated.View>
+          opacity: isVisible ? 1 : 0,
+          ...Platform.select({
+            web: {
+              transform: `translate3d(${tx}px, ${ty}px, 0)`,
+              transitionProperty: 'opacity, transform',
+              transitionDuration: `${duration}ms`,
+              transitionDelay: `${Math.min(delay, 380)}ms`,
+              transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              willChange: isVisible ? 'auto' : 'opacity, transform',
+            },
+          }),
+        },
+        style,
+      ]}
+    >
+      {children}
     </View>
   );
 };
@@ -150,21 +129,21 @@ const FAQSection = ({ theme, language, isDesktop }) => {
 
   const activeTheme = theme || {
     colors: {
-      background: '#F3EDE2',
+      background: '#F2E9DA',
       surface: '#FFFFFF',
       text: '#111111',
       textSecondary: '#52525B',
       border: '#E4E4E7',
-      primary: '#1F3D2B',
-      accent: '#FBBF24',
+      primary: '#7A182B',
+      accent: '#EBDCC3',
       divider: '#E4E4E7'
     }
   };
 
-  const isDark = activeTheme.colors.background === '#000000' || activeTheme.colors.background === '#121212';
+  const isDark = activeTheme.name === 'dark' || activeTheme.name === 'crimson' || activeTheme.colors.background === '#3E0F1A' || activeTheme.colors.background === '#3E0F1A' || activeTheme.colors.background === '#000000' || activeTheme.colors.background === '#121212';
   const brandHighlight = isDark 
-    ? (activeTheme.colors.accent || '#FBBF24') 
-    : (activeTheme.colors.primary || '#1F3D2B');
+    ? (activeTheme.colors.accent || '#EBDCC3') 
+    : (activeTheme.colors.primary || '#7A182B');
 
   const faqStyles = StyleSheet.create({
     container: {
@@ -206,16 +185,18 @@ const FAQSection = ({ theme, language, isDesktop }) => {
       marginBottom: 6,
     },
     heading: {
-      fontSize: 28,
-      fontWeight: '600',
+      fontSize: 30,
+      fontWeight: '700',
       color: activeTheme.colors.text,
       marginBottom: 8,
+      ...Platform.select({ web: { fontFamily: "'Lora', 'Noto Sans Telugu', Georgia, serif" } }),
     },
     subheading: {
-      fontSize: 14,
+      fontSize: 14.5,
       color: activeTheme.colors.textSecondary,
-      lineHeight: 20,
+      lineHeight: 22,
       marginBottom: 20,
+      ...Platform.select({ web: { fontFamily: "'DM Sans', 'Noto Sans Telugu', sans-serif" } }),
     },
     faqList: {
       width: '100%',
@@ -356,13 +337,13 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
 
   const activeTheme = theme || {
     colors: {
-      background: '#F3EDE2',
+      background: '#F2E9DA',
       surface: '#FFFFFF',
       text: '#1F2937',
       textSecondary: '#6B7280',
       border: '#E5E7EB',
-      primary: '#1F3D2B',
-      accent: '#FBBF24',
+      primary: '#7A182B',
+      accent: '#EBDCC3',
       divider: '#F3F4F6',
       primaryLight: '#E4EBDF',
       success: '#10B981',
@@ -371,14 +352,14 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
     }
   };
 
-  const isDark = activeTheme.colors.background === '#000000' || activeTheme.colors.background === '#121212';
+  const isDark = activeTheme.name === 'dark' || activeTheme.name === 'crimson' || activeTheme.colors.background === '#3E0F1A' || activeTheme.colors.background === '#3E0F1A' || activeTheme.colors.background === '#000000' || activeTheme.colors.background === '#121212';
   const brandHighlight = isDark 
-    ? (activeTheme.colors.accent || '#FBBF24') 
-    : (activeTheme.colors.primary || '#1F3D2B');
+    ? (activeTheme.colors.accent || '#EBDCC3') 
+    : (activeTheme.colors.primary || '#7A182B');
 
-  // Light themes get a deep green panel with beige type; dark keeps its own look
+  // Light themes get a deep obsidian card; dark themes use elevated obsidian-teal panel
   const onGreen = !isDark;
-  const cream = '#F3EDE2';
+  const cream = '#F1F5F9';
 
   const newsletterStyles = StyleSheet.create({
     container: {
@@ -407,22 +388,10 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
       position: 'relative',
     },
     glow1: {
-      position: 'absolute',
-      width: 260,
-      height: 260,
-      borderRadius: 130,
-      backgroundColor: onGreen ? 'rgba(200,162,74,0.14)' : brandHighlight + '0C',
-      top: -80,
-      right: -80,
+      display: 'none',
     },
     glow2: {
-      position: 'absolute',
-      width: 180,
-      height: 180,
-      borderRadius: 90,
-      backgroundColor: onGreen ? 'rgba(243,237,226,0.06)' : '#FFFFFF05',
-      bottom: -40,
-      left: -40,
+      display: 'none',
     },
     contentWrapper: {
       flex: 1.2,
@@ -444,18 +413,20 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
     badgeText: {
       fontSize: 12.5,
       fontWeight: '700',
-      color: onGreen ? (activeTheme.colors.accent || '#C8A24A') : brandHighlight,
+      color: onGreen ? (activeTheme.colors.accent || '#EBDCC3') : brandHighlight,
       textTransform: 'uppercase',
       letterSpacing: 1.5,
       marginBottom: 10,
+      ...Platform.select({ web: { fontFamily: "'IBM Plex Mono', 'Noto Sans Telugu', monospace" } }),
     },
     heading: {
-      fontSize: isDesktop ? 30 : 22,
+      fontSize: isDesktop ? 32 : 24,
       fontWeight: '700',
       color: onGreen ? cream : activeTheme.colors.text,
-      lineHeight: isDesktop ? 36 : 28,
+      lineHeight: isDesktop ? 38 : 30,
       marginBottom: 12,
-      letterSpacing: -0.5,
+      letterSpacing: -0.4,
+      ...Platform.select({ web: { fontFamily: "'Lora', 'Noto Sans Telugu', Georgia, serif" } }),
     },
     subheading: {
       fontSize: 14,
@@ -487,7 +458,7 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
       shadowRadius: 2,
     },
     button: {
-      backgroundColor: onGreen ? (activeTheme.colors.accent || '#C8A24A') : brandHighlight,
+      backgroundColor: onGreen ? (activeTheme.colors.accent || '#EBDCC3') : brandHighlight,
       borderRadius: 10,
       paddingHorizontal: 22,
       paddingVertical: 12,
@@ -502,7 +473,7 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
       elevation: 2,
     },
     buttonText: {
-      color: onGreen ? activeTheme.colors.primary : (isDark && brandHighlight === activeTheme.colors.accent ? '#111111' : '#FFFFFF'),
+      color: onGreen ? activeTheme.colors.primary : (isDark ? (activeTheme.colors.onAccent || '#3E0F1A') : '#FFFFFF'),
       fontSize: 14,
       fontWeight: '700',
     },
@@ -611,9 +582,14 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
           </Text>
         </View>
 
-        {/* Right Side: 3D Transparent Image */}
+        {/* Right Side: Sharp 3D Parallax Architectural Blueprint Card + Live Compass */}
         <View style={newsletterStyles.imageWrapper}>
-          <FloatingObject3D kind="compass" size={isDesktop ? 230 : 170} green={isDark ? '#4C8A5F' : '#1F3D2B'} beige="#EFE6D3" isDark={isDark} />
+          <NewsletterVisual
+            isDark={isDark}
+            accent={activeTheme.colors.accent || '#EBDCC3'}
+            primary={activeTheme.colors.primary || '#802033'}
+            isCompact={!isDesktop}
+          />
         </View>
       </View>
     </View>
@@ -651,22 +627,22 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
   // Set theme fallbacks
   const activeTheme = theme || {
     colors: {
-      background: '#F3EDE2',
+      background: '#F2E9DA',
       surface: '#FFFFFF',
       text: '#111111',
       textSecondary: '#52525B',
       border: '#E4E4E7',
-      primary: '#1F3D2B',
-      accent: '#FBBF24'
+      primary: '#7A182B',
+      accent: '#EBDCC3'
     }
   };
 
-  const isDark = activeTheme.colors.background === '#000000' || activeTheme.colors.background === '#121212';
+  const isDark = activeTheme.name === 'dark' || activeTheme.name === 'crimson' || activeTheme.colors.background === '#3E0F1A' || activeTheme.colors.background === '#3E0F1A' || activeTheme.colors.background === '#000000' || activeTheme.colors.background === '#121212';
   
   // Calculate dynamic highlight color matching the active theme's style context
   const brandHighlight = isDark 
-    ? (activeTheme.colors.accent || '#FBBF24') 
-    : (activeTheme.colors.primary || '#1F3D2B');
+    ? (activeTheme.colors.accent || '#EBDCC3') 
+    : (activeTheme.colors.primary || '#7A182B');
 
   const styles = getStyles(activeTheme, isDark, isDesktop, brandHighlight, isWide);
 
@@ -680,7 +656,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
             onPress={() => onGetStarted(type)}
           >
             <View style={[styles.thumbnailObject, { backgroundColor: color + '14' }]}>
-              <FloatingObject3D kind={SERVICE_OBJECTS[type] || 'compass'} size={112} green={isDark ? '#4C8A5F' : '#1F3D2B'} isDark={isDark} />
+              <FloatingObject3D kind={SERVICE_OBJECTS[type] || 'compass'} size={126} green={activeTheme.colors.primary} beige={activeTheme.colors.background} isDark={isDark} />
             </View>
             <Text style={styles.thumbnailTitle}>{title}</Text>
             <Text style={styles.thumbnailDesc}>{desc}</Text>
@@ -700,8 +676,13 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
       <View style={styles.heroOuter}>
         <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
 
-        {/* Hero: copy on the left, interactive 3D Vastu house on the right */}
-        <View style={styles.heroRow}>
+        {/* Hero: full-width ambient 3D floating villa layers behind copy & 3D Vastu house */}
+        <View style={styles.heroBand}>
+          <HeroBackdrop3D
+            accent={activeTheme.colors.accent || '#EBDCC3'}
+            isDark={isDark}
+          />
+          <View style={styles.heroRow}>
           <View style={styles.heroCopy}>
             {/* Ratings Badge */}
             <RevealWrapper delay={0} yOffset={20} align={heroAlign}>
@@ -735,7 +716,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
             {/* Large CTA Button */}
             <RevealWrapper delay={450} yOffset={30} align={heroAlign}>
               <TouchableOpacity style={styles.primaryCtaBtn} activeOpacity={0.9} onPress={() => onGetStarted('login')}>
-                <Ionicons name="flash-outline" size={16} color={isDark ? '#111111' : '#FFFFFF'} style={{ marginRight: 6 }} />
+                <Ionicons name="flash-outline" size={16} color={isDark ? '#3E0F1A' : '#FFFFFF'} style={{ marginRight: 6 }} />
                 <Text style={styles.primaryCtaText}>Get Started for Free</Text>
               </TouchableOpacity>
             </RevealWrapper>
@@ -763,16 +744,17 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
           <RevealWrapper delay={200} xOffset={isWide ? 60 : 0} yOffset={isWide ? 0 : 30} tilt={8} style={styles.heroStage}>
             <VastuHouse3D
               brand={brandHighlight}
-              accent={activeTheme.colors.accent || '#FBBF24'}
+              accent={activeTheme.colors.accent || '#EBDCC3'}
               isDark={isDark}
               language={language}
-              height={isWide ? 600 : isDesktop ? 520 : 400}
+              height={isWide ? 500 : isDesktop ? 440 : 350}
             />
           </RevealWrapper>
         </View>
+        </View>
 
         {/* Section Divider */}
-        <View style={styles.divider} />
+        <View style={[styles.divider, { marginTop: 18 }]} />
 
         {/* 1. About Section (Positioned under Hero Section, above feature cards) */}
         <View style={styles.aboutContainer}>
@@ -831,7 +813,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
                 onPress={() => onGetStarted('input')}
               >
                 <Text style={styles.aboutReadMoreText}>Read more</Text>
-                <Ionicons name="arrow-forward" size={14} color={isDark ? '#111111' : '#FFFFFF'} />
+                <Ionicons name="arrow-forward" size={14} color={isDark ? '#3E0F1A' : '#FFFFFF'} />
               </TouchableOpacity>
             </View>
           </RevealWrapper>
@@ -853,7 +835,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
             'Auto-Layout Planner', 
             'Calculates optimal Vastu rooms positioning based on facing angles.', 
             'grid-outline', 
-            '#2F6B45',
+            '#EBDCC3',
             0
           )}
           {renderMockupThumbnail(
@@ -861,7 +843,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
             'Aya-Vyaya Calculations', 
             'Vedic formula analysis to calculate dimensional ratios of Yoni/Ayam.', 
             'calculator-outline', 
-            '#C8A24A',
+            '#A1A1AA',
             1
           )}
           {renderMockupThumbnail(
@@ -869,7 +851,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
             'Automated PDF Reports', 
             'Instant structural summaries, alignment audits and blueprint exports.', 
             'document-text-outline', 
-            '#B5643C',
+            '#71717A',
             2
           )}
         </View>
@@ -919,7 +901,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
         <VastuFooter 
           language={language || 'en'}
           theme={activeTheme}
-          activeTheme={isDark ? 'dark' : (activeTheme.colors.primary === '#990000' ? 'crimson' : 'light')}
+          activeTheme={activeTheme.name || (isDark ? 'dark' : 'light')}
           style={{ width: '100%', alignSelf: 'stretch', marginTop: 0 }}
         />
       )}
@@ -936,21 +918,41 @@ const getStyles = (theme, isDark, isDesktop, brandHighlight, isWide) => {
       ...Platform.select({
         web: {
           height: '100%',
-          overflowY: 'scroll',
+          overflowY: 'auto',
+          overscrollBehavior: 'contain',
+          WebkitOverflowScrolling: 'touch',
         }
       })
     },
     scrollContent: {
-      alignItems: 'center',
+      width: '100%',
+      alignItems: 'stretch',
       paddingBottom: 0,
     },
     heroOuter: {
       width: '100%',
       alignItems: 'center',
-      paddingBottom: 24,
+      paddingBottom: 20,
+      ...(Platform.OS === 'web'
+        ? {
+            overflowX: 'clip',
+            backgroundImage: isDark
+              ? 'linear-gradient(to right, rgba(235, 220, 195, 0.038) 1px, transparent 1px), linear-gradient(to bottom, rgba(235, 220, 195, 0.038) 1px, transparent 1px)'
+              : 'linear-gradient(to right, rgba(122, 24, 43, 0.052) 1px, transparent 1px), linear-gradient(to bottom, rgba(122, 24, 43, 0.052) 1px, transparent 1px)',
+            backgroundSize: '42px 42px',
+          }
+        : {}),
+    },
+    heroBand: {
+      position: 'relative',
+      width: '100%',
+      alignItems: 'center',
+      overflow: 'visible',
+      paddingTop: isWide ? 116 : 98,
+      paddingBottom: isWide ? 28 : 20,
     },
     ratingsBadge: {
-      marginTop: 20,
+      marginTop: 18,
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: theme.colors.surface,
@@ -1002,8 +1004,10 @@ const getStyles = (theme, isDark, isDesktop, brandHighlight, isWide) => {
       flexDirection: isWide ? 'row' : 'column',
       alignItems: 'center',
       paddingHorizontal: isWide ? 32 : 0,
-      paddingTop: isWide ? 24 : 0,
-      gap: isWide ? 8 : 0,
+      paddingTop: isWide ? 24 : 14,
+      gap: isWide ? 12 : 0,
+      position: 'relative',
+      zIndex: 2,
     },
     heroCopy: {
       width: isWide ? undefined : '100%',
@@ -1021,45 +1025,45 @@ const getStyles = (theme, isDark, isDesktop, brandHighlight, isWide) => {
       fontWeight: '700',
       textAlign: isWide ? 'left' : 'center',
       maxWidth: 760,
-      marginTop: 24,
+      marginTop: 14,
       paddingHorizontal: isWide ? 0 : 24,
       color: theme.colors.text,
-      lineHeight: 40,
+      lineHeight: 41,
       letterSpacing: -0.5,
       ...Platform.select({
-        web: { fontSize: isWide ? 50 : 44, lineHeight: isWide ? 58 : 52 }
+        web: { fontSize: isWide ? 46 : 38, lineHeight: isWide ? 53 : 45, fontFamily: "'Lora', 'Noto Sans Telugu', Georgia, serif" }
       })
     },
     heroSubtitle: {
       fontSize: 14,
       textAlign: isWide ? 'left' : 'center',
       maxWidth: 520,
-      marginTop: isWide ? 18 : 14,
+      marginTop: isWide ? 12 : 10,
       paddingHorizontal: isWide ? 0 : 24,
       color: theme.colors.textSecondary,
       lineHeight: 22,
       ...Platform.select({
-        web: { fontSize: 15, lineHeight: 24 }
+        web: { fontSize: 15, lineHeight: 23, fontFamily: "'DM Sans', 'Noto Sans Telugu', sans-serif" }
       })
     },
     primaryCtaBtn: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: brandHighlight,
-      paddingHorizontal: 24,
-      paddingVertical: 14,
-      borderRadius: 8,
-      marginTop: 28,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.15,
-      shadowRadius: 8,
+      paddingHorizontal: 26,
+      paddingVertical: 13,
+      borderRadius: 10,
+      marginTop: 20,
+      borderWidth: 1,
+      borderColor: isDark ? 'rgba(255,255,255,0.14)' : (theme.colors.accent || '#8B1E32'),
+      boxShadow: isDark ? `0 8px 24px ${brandHighlight}38` : '0 8px 22px rgba(62, 15, 26,0.18)',
       elevation: 4,
     },
     primaryCtaText: {
-      color: isDark ? '#111111' : '#FFFFFF',
+      color: isDark ? (theme.colors.onAccent || '#3E0F1A') : '#FFFFFF',
       fontSize: 15,
       fontWeight: '700',
+      ...Platform.select({ web: { fontFamily: "'DM Sans', 'Noto Sans Telugu', sans-serif" } }),
     },
     trustRow: {
       flexDirection: 'row',
@@ -1067,7 +1071,7 @@ const getStyles = (theme, isDark, isDesktop, brandHighlight, isWide) => {
       justifyContent: isWide ? 'flex-start' : 'center',
       alignItems: 'center',
       gap: 16,
-      marginTop: 24,
+      marginTop: 16,
       paddingHorizontal: isWide ? 0 : 24,
     },
     trustItem: {
@@ -1140,10 +1144,10 @@ const getStyles = (theme, isDark, isDesktop, brandHighlight, isWide) => {
     },
     divider: {
       width: '90%',
-      maxWidth: 1000,
+      maxWidth: 1040,
       height: 1,
       backgroundColor: theme.colors.border,
-      marginVertical: 48,
+      marginVertical: 30,
     },
     aboutContainer: {
       flexDirection: isDesktop ? 'row' : 'column',
@@ -1214,7 +1218,7 @@ const getStyles = (theme, isDark, isDesktop, brandHighlight, isWide) => {
     },
     avatarCountText: {
       fontSize: 10.5,
-      color: isDark ? '#111111' : '#FFFFFF',
+      color: isDark ? '#3E0F1A' : '#FFFFFF',
       fontWeight: '800',
     },
     badgeText: {
@@ -1228,67 +1232,71 @@ const getStyles = (theme, isDark, isDesktop, brandHighlight, isWide) => {
       alignItems: 'flex-start',
     },
     aboutLabel: {
-      fontSize: 13,
+      fontSize: 11.5,
       fontWeight: '700',
-      color: brandHighlight,
+      color: theme.colors.accent || brandHighlight,
       textTransform: 'uppercase',
-      letterSpacing: 1.5,
+      letterSpacing: 1.6,
       marginBottom: 6,
+      ...Platform.select({ web: { fontFamily: "'IBM Plex Mono', 'Noto Sans Telugu', monospace" } }),
     },
     aboutHeading: {
-      fontSize: 22,
-      fontWeight: '800',
+      fontSize: 28,
+      fontWeight: '700',
       color: theme.colors.text,
-      letterSpacing: 0.5,
+      letterSpacing: -0.3,
+      ...Platform.select({ web: { fontFamily: "'Lora', 'Noto Sans Telugu', Georgia, serif" } }),
     },
     gradientUnderline: {
-      width: 96,
-      height: 3.5,
+      width: 72,
+      height: 2.5,
       borderRadius: 2,
-      backgroundColor: brandHighlight,
-      marginTop: 8,
+      backgroundColor: theme.colors.accent || brandHighlight,
+      marginTop: 10,
       marginBottom: 20,
     },
     aboutParagraph: {
-      fontSize: 14,
+      fontSize: 14.5,
       color: theme.colors.textSecondary,
-      lineHeight: 22,
+      lineHeight: 23,
       marginBottom: 16,
+      ...Platform.select({ web: { fontFamily: "'DM Sans', 'Noto Sans Telugu', sans-serif" } }),
     },
     aboutReadMoreBtn: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
       backgroundColor: brandHighlight,
-      paddingHorizontal: 28,
+      paddingHorizontal: 26,
       paddingVertical: 12,
-      borderRadius: 24,
+      borderRadius: 9,
       marginTop: 8,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 3 },
-      shadowOpacity: 0.1,
-      shadowRadius: 6,
+      borderWidth: 1,
+      borderColor: isDark ? 'rgba(255,255,255,0.12)' : (theme.colors.accent || '#8B1E32'),
+      boxShadow: '0 4px 12px rgba(62, 15, 26, 0.14)',
       elevation: 3,
     },
     aboutReadMoreText: {
-      color: isDark ? '#111111' : '#FFFFFF',
+      color: isDark ? '#3E0F1A' : '#FFFFFF',
       fontSize: 14,
-      fontWeight: '700',
+      fontWeight: '600',
+      ...Platform.select({ web: { fontFamily: "'DM Sans', 'Noto Sans Telugu', sans-serif" } }),
     },
     servicesHeading: {
-      fontSize: 22,
-      fontWeight: '800',
+      fontSize: 24,
+      fontWeight: '700',
       color: theme.colors.text,
-      letterSpacing: 0.5,
+      letterSpacing: 1.8,
       textAlign: 'center',
       marginTop: 10,
+      ...Platform.select({ web: { fontFamily: "'Lora', 'Noto Sans Telugu', Georgia, serif" } }),
     },
     gradientUnderlineCentred: {
-      width: 96,
-      height: 3.5,
+      width: 72,
+      height: 2.5,
       borderRadius: 2,
-      backgroundColor: brandHighlight,
-      marginTop: 8,
+      backgroundColor: theme.colors.accent || brandHighlight,
+      marginTop: 10,
       marginBottom: 20,
       alignSelf: 'center',
     },
