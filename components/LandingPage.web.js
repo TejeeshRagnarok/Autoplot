@@ -675,6 +675,25 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
     >
       <View style={styles.heroOuter}>
         <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
+        {Platform.OS === 'web' && (
+          <style>{`
+            @keyframes apHeroRise {
+              0%   { opacity: 0; transform: translate3d(0, 16px, 0); }
+              100% { opacity: 1; transform: translate3d(0, 0, 0); }
+            }
+            @keyframes apHeroStageIn {
+              0%   { opacity: 0; transform: translate3d(18px, 8px, 0); }
+              100% { opacity: 1; transform: translate3d(0, 0, 0); }
+            }
+            @keyframes apHeroStageInMobile {
+              0%   { opacity: 0; transform: translate3d(0, 16px, 0); }
+              100% { opacity: 1; transform: translate3d(0, 0, 0); }
+            }
+            @media (prefers-reduced-motion: reduce) {
+              .ap-hero-anim { animation: none !important; opacity: 1 !important; transform: none !important; }
+            }
+          `}</style>
+        )}
 
         {/* Hero: full-width ambient 3D floating villa layers behind copy & 3D Vastu house on desktop; dedicated non-overlapping band on mobile/tablet */}
         <View style={styles.heroBand}>
@@ -694,7 +713,15 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
               />
             )}
             {/* Ratings Badge */}
-            <RevealWrapper delay={0} yOffset={20} align={heroAlign}>
+            <View
+              style={[
+                { alignSelf: heroAlign },
+                Platform.OS === 'web' && {
+                  animation: 'apHeroRise 560ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both',
+                  willChange: 'opacity, transform',
+                },
+              ]}
+            >
               <View style={styles.ratingsBadge}>
                 <View style={styles.gLogoCircle}>
                   <Text style={styles.gLetter}>G</Text>
@@ -707,31 +734,63 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
                 </View>
                 <Text style={styles.reviewsText}>254 reviews</Text>
               </View>
-            </RevealWrapper>
+            </View>
 
             {/* Hero Heading Section */}
-            <RevealWrapper delay={150} yOffset={30} align={heroAlign}>
+            <View
+              style={[
+                { width: '100%', alignItems: heroAlign },
+                Platform.OS === 'web' && {
+                  animation: 'apHeroRise 640ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both',
+                  willChange: 'opacity, transform',
+                },
+              ]}
+            >
               <Text style={styles.heroTitle}>
                 Turn plot dimensions to outstanding Vastu layouts, in seconds
               </Text>
-            </RevealWrapper>
+            </View>
 
-            <RevealWrapper delay={300} yOffset={30} align={heroAlign}>
+            <View
+              style={[
+                { width: '100%', alignItems: heroAlign },
+                Platform.OS === 'web' && {
+                  animation: 'apHeroRise 620ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both',
+                  willChange: 'opacity, transform',
+                },
+              ]}
+            >
               <Text style={styles.heroSubtitle}>
                 Generate customized, professional floor plans based on your plot size, facing direction, and Vedic Vastu calculations instantly.
               </Text>
-            </RevealWrapper>
+            </View>
 
             {/* Large CTA Button */}
-            <RevealWrapper delay={450} yOffset={30} align={heroAlign}>
+            <View
+              style={[
+                { alignSelf: heroAlign },
+                Platform.OS === 'web' && {
+                  animation: 'apHeroRise 600ms cubic-bezier(0.22, 1, 0.36, 1) 280ms both',
+                  willChange: 'opacity, transform',
+                },
+              ]}
+            >
               <TouchableOpacity style={styles.primaryCtaBtn} activeOpacity={0.9} onPress={() => onGetStarted('login')}>
                 <Ionicons name="flash-outline" size={16} color={isDark ? '#3E0F1A' : '#FFFFFF'} style={{ marginRight: 6 }} />
                 <Text style={styles.primaryCtaText}>Get Started for Free</Text>
               </TouchableOpacity>
-            </RevealWrapper>
+            </View>
 
             {/* Trust checkmarks */}
-            <RevealWrapper delay={600} yOffset={20} align={heroAlign}>
+            <View
+              style={[
+                { width: '100%', alignItems: heroAlign },
+                Platform.OS === 'web' && {
+                  animation: 'apHeroRise 580ms cubic-bezier(0.22, 1, 0.36, 1) 360ms both',
+                  willChange: 'opacity, transform',
+                },
+              ]}
+            >
               <View style={styles.trustRow}>
                 <View style={styles.trustItem}>
                   <View style={styles.bulletIndicator} />
@@ -746,11 +805,19 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
                   <Text style={styles.trustText}>Vedic Mathematics</Text>
                 </View>
               </View>
-            </RevealWrapper>
+            </View>
           </View>
 
           {/* Interactive 3D Vastu house: builds itself, flattens to a blueprint on scroll */}
-          <RevealWrapper delay={200} xOffset={isWide ? 60 : 0} yOffset={isWide ? 0 : 30} tilt={8} style={styles.heroStage}>
+          <View
+            style={[
+              styles.heroStage,
+              Platform.OS === 'web' && {
+                animation: `${isWide ? 'apHeroStageIn' : 'apHeroStageInMobile'} 720ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both`,
+                willChange: 'opacity, transform',
+              },
+            ]}
+          >
             <VastuHouse3D
               brand={brandHighlight}
               accent={activeTheme.colors.accent || '#EBDCC3'}
@@ -758,7 +825,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
               language={language}
               height={isWide ? 500 : isDesktop ? 440 : 360}
             />
-          </RevealWrapper>
+          </View>
         </View>
         </View>
 

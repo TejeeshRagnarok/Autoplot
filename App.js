@@ -743,7 +743,6 @@ export default function App() {
       style={[
         styles.container,
         { backgroundColor: currentTheme.colors.background },
-        Platform.OS === 'web' && { animation: 'apPageFadeIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both' },
       ]}
     >
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent={true} />
