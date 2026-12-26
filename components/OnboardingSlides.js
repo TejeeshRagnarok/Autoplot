@@ -347,8 +347,9 @@ export default function OnboardingSlides({
             backgroundColor: '#F2E9DA',
             overflow: 'hidden',
             opacity: webFadeOut ? 0 : 1,
-            transform: webFadeOut ? 'scale(1.02)' : 'scale(1)',
-            transition: 'opacity 750ms cubic-bezier(0.22, 1, 0.36, 1), transform 750ms cubic-bezier(0.22, 1, 0.36, 1)',
+            transition: 'opacity 620ms cubic-bezier(0.22, 1, 0.36, 1)',
+            willChange: 'opacity',
+            backfaceVisibility: 'hidden',
             pointerEvents: webFadeOut ? 'none' : 'auto',
           }}
         >

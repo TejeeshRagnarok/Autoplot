@@ -721,7 +721,8 @@ export default function App() {
     );
   }
 
-  if (onboardingState === 'slides' || onboardingState === 'transitioning') {
+  // Native mobile keeps the standalone slides/transition branch unchanged
+  if (Platform.OS !== 'web' && (onboardingState === 'slides' || onboardingState === 'transitioning')) {
     return (
       <View style={[styles.container, { backgroundColor: currentTheme.colors.background }]}>
         <StatusBar barStyle={activeTheme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent={true} />
@@ -736,16 +737,25 @@ export default function App() {
     );
   }
 
-
+  const showWebIntroOverlay = Platform.OS === 'web' && onboardingState === 'transitioning';
 
   return (
     <View
       style={[
         styles.container,
         { backgroundColor: currentTheme.colors.background },
-        Platform.OS === 'web' && { animation: 'apPageFadeIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both' },
       ]}
     >
+      {/* Web intro curtain overlays the already-mounted Landing Page for a zero-glitch seamless reveal */}
+      {showWebIntroOverlay && (
+        <OnboardingSlides
+          language={language}
+          setLanguage={setLanguage}
+          theme={currentTheme}
+          autoStartTransition={true}
+          onFinish={handleFinishTransition}
+        />
+      )}
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent={true} />
       
       {Platform.OS === 'web' && (
