@@ -58,7 +58,6 @@ export default function App() {
   const [onboardingState, setOnboardingState] = useState(
     Platform.OS === 'web' ? 'transitioning' : 'loading'
   ); // 'loading', 'slides', 'transitioning', 'none'
-  const [heroRevealReady, setHeroRevealReady] = useState(Platform.OS !== 'web');
 
   // Check startup onboarding and auth state
   useEffect(() => {
@@ -93,7 +92,6 @@ export default function App() {
   };
 
   const handleFinishTransition = () => {
-    setHeroRevealReady(true);
     setOnboardingState('none');
   };
 
@@ -324,7 +322,6 @@ export default function App() {
               }}
               theme={currentTheme}
               language={language}
-              introReady={heroRevealReady}
             />
           );
         } else {
@@ -724,8 +721,7 @@ export default function App() {
     );
   }
 
-  // Native mobile keeps the standalone slides/transition branch unchanged
-  if (Platform.OS !== 'web' && (onboardingState === 'slides' || onboardingState === 'transitioning')) {
+  if (onboardingState === 'slides' || onboardingState === 'transitioning') {
     return (
       <View style={[styles.container, { backgroundColor: currentTheme.colors.background }]}>
         <StatusBar barStyle={activeTheme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent={true} />
@@ -740,26 +736,16 @@ export default function App() {
     );
   }
 
-  const showWebIntroOverlay = Platform.OS === 'web' && onboardingState === 'transitioning';
+
 
   return (
     <View
       style={[
         styles.container,
         { backgroundColor: currentTheme.colors.background },
+        Platform.OS === 'web' && { animation: 'apPageFadeIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both' },
       ]}
     >
-      {/* Web intro curtain overlays the already-mounted Landing Page for a zero-glitch seamless reveal */}
-      {showWebIntroOverlay && (
-        <OnboardingSlides
-          language={language}
-          setLanguage={setLanguage}
-          theme={currentTheme}
-          autoStartTransition={true}
-          onFadeStart={() => setHeroRevealReady(true)}
-          onFinish={handleFinishTransition}
-        />
-      )}
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent={true} />
       
       {Platform.OS === 'web' && (

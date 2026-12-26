@@ -18,7 +18,6 @@ export default function OnboardingSlides({
   setLanguage, 
   theme, 
   onFinish,
-  onFadeStart,
   autoStartTransition = false
 }) {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -70,30 +69,6 @@ export default function OnboardingSlides({
   const finishTimerRef = React.useRef(null);
   const pulseTimerRef = React.useRef(null);
   const [webFadeOut, setWebFadeOut] = React.useState(false);
-  const [fontsReady, setFontsReady] = React.useState(Platform.OS !== 'web');
-
-  // Wait for Google Fonts (Lora / DM Sans) so intro title never snaps or changes size mid-animation
-  React.useEffect(() => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return undefined;
-    if (!document.fonts || !document.fonts.ready) {
-      setFontsReady(true);
-      return undefined;
-    }
-    let cancelled = false;
-    const fallback = setTimeout(() => {
-      if (!cancelled) setFontsReady(true);
-    }, 600);
-    document.fonts.ready.then(() => {
-      if (!cancelled) {
-        clearTimeout(fallback);
-        setFontsReady(true);
-      }
-    });
-    return () => {
-      cancelled = true;
-      clearTimeout(fallback);
-    };
-  }, []);
 
   React.useEffect(() => {
     return () => {
@@ -113,7 +88,6 @@ export default function OnboardingSlides({
       if (finishTimerRef.current) clearTimeout(finishTimerRef.current);
       finishTimerRef.current = setTimeout(() => {
         setWebFadeOut(true);
-        if (typeof onFadeStart === 'function') onFadeStart();
         finishTimerRef.current = setTimeout(() => {
           onFinish();
         }, fadeMs);
@@ -375,7 +349,6 @@ export default function OnboardingSlides({
             opacity: webFadeOut ? 0 : 1,
             transform: webFadeOut ? 'scale(1.02)' : 'scale(1)',
             transition: 'opacity 750ms cubic-bezier(0.22, 1, 0.36, 1), transform 750ms cubic-bezier(0.22, 1, 0.36, 1)',
-            willChange: 'opacity, transform',
             pointerEvents: webFadeOut ? 'none' : 'auto',
           }}
         >
@@ -561,9 +534,7 @@ export default function OnboardingSlides({
               flexDirection: 'column',
               alignItems: 'center',
               gap: '8px',
-              animation: fontsReady ? 'apFadeRise 850ms cubic-bezier(0.22, 1, 0.36, 1) 650ms both' : 'none',
-              opacity: fontsReady ? undefined : 0,
-              minHeight: '92px',
+              animation: 'apFadeRise 850ms cubic-bezier(0.22, 1, 0.36, 1) 650ms both',
               position: 'relative',
               zIndex: 2,
             }}
