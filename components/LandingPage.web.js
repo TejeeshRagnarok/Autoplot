@@ -29,14 +29,19 @@ const prefersReducedMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Silky 60fps GPU-composited scroll reveal wrapper (zero JS-thread jank on WebGL mount)
-const RevealWrapper = ({ children, delay = 0, duration = 680, xOffset = 0, yOffset = 22, align = 'center', style }) => {
+const RevealWrapper = ({ children, delay = 0, duration = 680, xOffset = 0, yOffset = 22, align = 'center', ready = true, style }) => {
   const reduced = prefersReducedMotion();
   const viewRef = useRef(null);
   const [isVisible, setIsVisible] = useState(reduced);
 
   useEffect(() => {
     if (reduced || Platform.OS !== 'web' || typeof window === 'undefined' || !window.IntersectionObserver) {
-      setIsVisible(true);
+      setIsVisible(ready);
+      return;
+    }
+
+    if (!ready) {
+      setIsVisible(false);
       return;
     }
 
@@ -63,7 +68,7 @@ const RevealWrapper = ({ children, delay = 0, duration = 680, xOffset = 0, yOffs
     return () => {
       observer.disconnect();
     };
-  }, [reduced]);
+  }, [reduced, ready]);
 
   const tx = isVisible ? 0 : Math.min(28, Math.max(-28, xOffset * 0.6));
   const ty = isVisible ? 0 : Math.min(26, Math.max(-26, yOffset * 0.7));
@@ -596,7 +601,7 @@ const NewsletterSection = ({ theme, language, isDesktop }) => {
   );
 };
 
-export default function LandingPage({ onGetStarted, theme, renderInputs, language, scrollToInputsOnMount }) {
+export default function LandingPage({ onGetStarted, theme, renderInputs, language, scrollToInputsOnMount, introReady = true }) {
   const [windowWidth, setWindowWidth] = useState(Dimensions.get('window').width);
   const scrollRef = useRef(null);
   const inputsYRef = useRef(null);
@@ -694,7 +699,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
               />
             )}
             {/* Ratings Badge */}
-            <RevealWrapper delay={0} yOffset={20} align={heroAlign}>
+            <RevealWrapper ready={introReady} delay={0} yOffset={20} align={heroAlign}>
               <View style={styles.ratingsBadge}>
                 <View style={styles.gLogoCircle}>
                   <Text style={styles.gLetter}>G</Text>
@@ -710,20 +715,20 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
             </RevealWrapper>
 
             {/* Hero Heading Section */}
-            <RevealWrapper delay={150} yOffset={30} align={heroAlign}>
+            <RevealWrapper ready={introReady} delay={120} yOffset={26} align={heroAlign}>
               <Text style={styles.heroTitle}>
                 Turn plot dimensions to outstanding Vastu layouts, in seconds
               </Text>
             </RevealWrapper>
 
-            <RevealWrapper delay={300} yOffset={30} align={heroAlign}>
+            <RevealWrapper ready={introReady} delay={240} yOffset={24} align={heroAlign}>
               <Text style={styles.heroSubtitle}>
                 Generate customized, professional floor plans based on your plot size, facing direction, and Vedic Vastu calculations instantly.
               </Text>
             </RevealWrapper>
 
             {/* Large CTA Button */}
-            <RevealWrapper delay={450} yOffset={30} align={heroAlign}>
+            <RevealWrapper ready={introReady} delay={340} yOffset={22} align={heroAlign}>
               <TouchableOpacity style={styles.primaryCtaBtn} activeOpacity={0.9} onPress={() => onGetStarted('login')}>
                 <Ionicons name="flash-outline" size={16} color={isDark ? '#3E0F1A' : '#FFFFFF'} style={{ marginRight: 6 }} />
                 <Text style={styles.primaryCtaText}>Get Started for Free</Text>
@@ -731,7 +736,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
             </RevealWrapper>
 
             {/* Trust checkmarks */}
-            <RevealWrapper delay={600} yOffset={20} align={heroAlign}>
+            <RevealWrapper ready={introReady} delay={440} yOffset={16} align={heroAlign}>
               <View style={styles.trustRow}>
                 <View style={styles.trustItem}>
                   <View style={styles.bulletIndicator} />
@@ -750,7 +755,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
           </View>
 
           {/* Interactive 3D Vastu house: builds itself, flattens to a blueprint on scroll */}
-          <RevealWrapper delay={200} xOffset={isWide ? 60 : 0} yOffset={isWide ? 0 : 30} tilt={8} style={styles.heroStage}>
+          <RevealWrapper ready={introReady} delay={140} xOffset={isWide ? 44 : 0} yOffset={isWide ? 0 : 24} tilt={8} style={styles.heroStage}>
             <VastuHouse3D
               brand={brandHighlight}
               accent={activeTheme.colors.accent || '#EBDCC3'}

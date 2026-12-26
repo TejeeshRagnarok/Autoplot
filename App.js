@@ -58,6 +58,7 @@ export default function App() {
   const [onboardingState, setOnboardingState] = useState(
     Platform.OS === 'web' ? 'transitioning' : 'loading'
   ); // 'loading', 'slides', 'transitioning', 'none'
+  const [heroRevealReady, setHeroRevealReady] = useState(Platform.OS !== 'web');
 
   // Check startup onboarding and auth state
   useEffect(() => {
@@ -92,6 +93,7 @@ export default function App() {
   };
 
   const handleFinishTransition = () => {
+    setHeroRevealReady(true);
     setOnboardingState('none');
   };
 
@@ -322,6 +324,7 @@ export default function App() {
               }}
               theme={currentTheme}
               language={language}
+              introReady={heroRevealReady}
             />
           );
         } else {
@@ -753,6 +756,7 @@ export default function App() {
           setLanguage={setLanguage}
           theme={currentTheme}
           autoStartTransition={true}
+          onFadeStart={() => setHeroRevealReady(true)}
           onFinish={handleFinishTransition}
         />
       )}
