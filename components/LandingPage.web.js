@@ -28,28 +28,38 @@ const SERVICE_OBJECTS = { input: 'grid', core: 'gyro', pdf: 'doc' };
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Silky 60fps GPU-composited scroll reveal wrapper (zero JS-thread jank on WebGL mount)
-const RevealWrapper = ({ children, delay = 0, duration = 680, xOffset = 0, yOffset = 22, align = 'center', style }) => {
+// Silky 60fps GPU-composited scroll reveal wrapper (calm vertical glide, zero sideways jitter)
+const RevealWrapper = ({ children, delay = 0, duration = 820, yOffset = 18, align = 'center', style }) => {
   const reduced = prefersReducedMotion();
   const viewRef = useRef(null);
   const [isVisible, setIsVisible] = useState(reduced);
+  const [settled, setSettled] = useState(reduced);
 
   useEffect(() => {
     if (reduced || Platform.OS !== 'web' || typeof window === 'undefined' || !window.IntersectionObserver) {
       setIsVisible(true);
-      return;
+      setSettled(true);
+      return undefined;
     }
+
+    let settleTimer = null;
+    const triggerShow = () => {
+      requestAnimationFrame(() => {
+        setIsVisible(true);
+        settleTimer = setTimeout(() => setSettled(true), duration + Math.min(delay, 320) + 80);
+      });
+    };
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          requestAnimationFrame(() => setIsVisible(true));
+          triggerShow();
           observer.disconnect();
         }
       },
       {
-        threshold: 0.04,
-        rootMargin: '0px 0px -24px 0px',
+        threshold: 0.01,
+        rootMargin: '0px 0px 60px 0px',
       }
     );
 
@@ -57,16 +67,16 @@ const RevealWrapper = ({ children, delay = 0, duration = 680, xOffset = 0, yOffs
     if (el) {
       observer.observe(el);
     } else {
-      requestAnimationFrame(() => setIsVisible(true));
+      triggerShow();
     }
 
     return () => {
       observer.disconnect();
+      if (settleTimer) clearTimeout(settleTimer);
     };
-  }, [reduced]);
+  }, [reduced, delay, duration]);
 
-  const tx = isVisible ? 0 : Math.min(28, Math.max(-28, xOffset * 0.6));
-  const ty = isVisible ? 0 : Math.min(26, Math.max(-26, yOffset * 0.7));
+  const ty = isVisible ? 0 : Math.min(20, Math.max(10, Math.round(yOffset * 0.6)));
 
   return (
     <View
@@ -78,12 +88,13 @@ const RevealWrapper = ({ children, delay = 0, duration = 680, xOffset = 0, yOffs
           opacity: isVisible ? 1 : 0,
           ...Platform.select({
             web: {
-              transform: `translate3d(${tx}px, ${ty}px, 0)`,
+              transform: `translate3d(0, ${ty}px, 0)`,
               transitionProperty: 'opacity, transform',
               transitionDuration: `${duration}ms`,
-              transitionDelay: `${Math.min(delay, 380)}ms`,
-              transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
-              willChange: isVisible ? 'auto' : 'opacity, transform',
+              transitionDelay: `${Math.min(delay, 320)}ms`,
+              transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
+              backfaceVisibility: 'hidden',
+              willChange: settled ? 'auto' : 'opacity, transform',
             },
           }),
         },
@@ -678,15 +689,15 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
         {Platform.OS === 'web' && (
           <style>{`
             @keyframes apHeroRise {
-              0%   { opacity: 0; transform: translate3d(0, 16px, 0); }
+              0%   { opacity: 0; transform: translate3d(0, 14px, 0); }
               100% { opacity: 1; transform: translate3d(0, 0, 0); }
             }
             @keyframes apHeroStageIn {
-              0%   { opacity: 0; transform: translate3d(18px, 8px, 0); }
+              0%   { opacity: 0; transform: translate3d(0, 16px, 0); }
               100% { opacity: 1; transform: translate3d(0, 0, 0); }
             }
             @keyframes apHeroStageInMobile {
-              0%   { opacity: 0; transform: translate3d(0, 16px, 0); }
+              0%   { opacity: 0; transform: translate3d(0, 14px, 0); }
               100% { opacity: 1; transform: translate3d(0, 0, 0); }
             }
             @media (prefers-reduced-motion: reduce) {
@@ -717,7 +728,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
               style={[
                 { alignSelf: heroAlign },
                 Platform.OS === 'web' && {
-                  animation: 'apHeroRise 560ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both',
+                  animation: 'apHeroRise 760ms cubic-bezier(0.16, 1, 0.3, 1) 40ms both',
                   willChange: 'opacity, transform',
                 },
               ]}
@@ -741,7 +752,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
               style={[
                 { width: '100%', alignItems: heroAlign },
                 Platform.OS === 'web' && {
-                  animation: 'apHeroRise 640ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both',
+                  animation: 'apHeroRise 820ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both',
                   willChange: 'opacity, transform',
                 },
               ]}
@@ -755,7 +766,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
               style={[
                 { width: '100%', alignItems: heroAlign },
                 Platform.OS === 'web' && {
-                  animation: 'apHeroRise 620ms cubic-bezier(0.22, 1, 0.36, 1) 200ms both',
+                  animation: 'apHeroRise 800ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both',
                   willChange: 'opacity, transform',
                 },
               ]}
@@ -770,7 +781,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
               style={[
                 { alignSelf: heroAlign },
                 Platform.OS === 'web' && {
-                  animation: 'apHeroRise 600ms cubic-bezier(0.22, 1, 0.36, 1) 280ms both',
+                  animation: 'apHeroRise 780ms cubic-bezier(0.16, 1, 0.3, 1) 280ms both',
                   willChange: 'opacity, transform',
                 },
               ]}
@@ -786,7 +797,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
               style={[
                 { width: '100%', alignItems: heroAlign },
                 Platform.OS === 'web' && {
-                  animation: 'apHeroRise 580ms cubic-bezier(0.22, 1, 0.36, 1) 360ms both',
+                  animation: 'apHeroRise 760ms cubic-bezier(0.16, 1, 0.3, 1) 360ms both',
                   willChange: 'opacity, transform',
                 },
               ]}
@@ -813,7 +824,7 @@ export default function LandingPage({ onGetStarted, theme, renderInputs, languag
             style={[
               styles.heroStage,
               Platform.OS === 'web' && {
-                animation: `${isWide ? 'apHeroStageIn' : 'apHeroStageInMobile'} 720ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both`,
+                animation: `${isWide ? 'apHeroStageIn' : 'apHeroStageInMobile'} 920ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both`,
                 willChange: 'opacity, transform',
               },
             ]}
