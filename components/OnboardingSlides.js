@@ -546,7 +546,8 @@ export default function OnboardingSlides({
                 fontWeight: '700',
                 letterSpacing: '-0.3px',
                 color: '#2E1016',
-                fontFamily: "'Lora', 'Noto Sans Telugu', Georgia, serif",
+                fontFamily: "Georgia, 'Times New Roman', 'Noto Sans Telugu', serif",
+                lineHeight: '32px',
                 textAlign: 'center',
               }}
             >
@@ -557,7 +558,7 @@ export default function OnboardingSlides({
                 margin: 0,
                 fontSize: '13.5px',
                 color: '#6E5458',
-                fontFamily: "'DM Sans', 'Noto Sans Telugu', system-ui, sans-serif",
+                fontFamily: "system-ui, -apple-system, 'Segoe UI', 'Noto Sans Telugu', sans-serif",
                 textAlign: 'center',
                 padding: '0 24px',
                 lineHeight: '20px',
