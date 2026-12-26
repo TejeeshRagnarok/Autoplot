@@ -492,43 +492,95 @@ export default function ReportsPDF({ language, state, theme: propTheme, onOpenEd
 
       {/* Sleek Studio Toolbar */}
       <View style={styles.toolbarWrap}>
-        <View style={styles.toolbarInner}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbsScroll}>
-            {[1, 2, 3, 4].map((p) => {
-              const active = !viewAll && selectedPage === p;
-              return (
-                <TouchableOpacity
-                  key={p}
-                  style={[styles.pageTab, active && styles.pageTabActive]}
-                  onPress={() => { setViewAll(false); setSelectedPage(p); }}
-                  activeOpacity={0.8}
+        {isCompact ? (
+          <View style={styles.mobileToolbar}>
+            {/* All 5 report tabs visible at once — zero hidden horizontal scrolling! */}
+            <View style={styles.mobileTabsRow}>
+              {[1, 2, 3, 4].map((p) => {
+                const active = !viewAll && selectedPage === p;
+                return (
+                  <TouchableOpacity
+                    key={p}
+                    style={[styles.mobileTabBtn, active && styles.pageTabActive]}
+                    onPress={() => { setViewAll(false); setSelectedPage(p); }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={[styles.mobileTabNum, active && styles.pageTabNumActive]}>0{p}</Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.mobileTabLabel, active && styles.pageTabLabelActive]}
+                    >
+                      {pageLabels[p - 1]}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+              <TouchableOpacity
+                style={[styles.mobileTabBtn, viewAll && styles.pageTabActive]}
+                onPress={() => setViewAll(true)}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="layers-outline" size={13} color={viewAll ? (isDark ? '#3E0F1A' : '#FFFFFF') : c.textSecondary} />
+                <Text
+                  numberOfLines={1}
+                  style={[styles.mobileTabLabel, viewAll && styles.pageTabLabelActive]}
                 >
-                  <Text style={[styles.pageTabNum, active && styles.pageTabNumActive]}>0{p}</Text>
-                  <Text style={[styles.pageTabLabel, active && styles.pageTabLabelActive]}>{pageLabels[p - 1]}</Text>
-                </TouchableOpacity>
-              );
-            })}
-            <TouchableOpacity
-              style={[styles.pageTab, viewAll && styles.pageTabActive]}
-              onPress={() => setViewAll(true)}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="layers-outline" size={14} color={viewAll ? (isDark ? '#3E0F1A' : '#FFFFFF') : c.textSecondary} />
-              <Text style={[styles.pageTabLabel, viewAll && styles.pageTabLabelActive]}>{isTe ? 'అన్నీ' : 'All'}</Text>
-            </TouchableOpacity>
-          </ScrollView>
+                  {isTe ? 'అన్నీ' : 'All'}
+                </Text>
+              </TouchableOpacity>
+            </View>
 
-          <View style={styles.actionsBar}>
-            <TouchableOpacity style={styles.secondaryActionBtn} onPress={triggerPrint} activeOpacity={0.8}>
-              <Ionicons name="print-outline" size={16} color={c.text} />
-              {!isCompact && <Text style={styles.secondaryActionText}>{isTe ? 'ప్రింట్' : 'Print'}</Text>}
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.primaryActionBtn} onPress={triggerDownload} activeOpacity={0.85}>
-              <Ionicons name="cloud-download-outline" size={16} color={isDark ? '#3E0F1A' : '#FFFFFF'} />
-              <Text style={styles.primaryActionText}>{isTe ? 'PDF' : 'Download PDF'}</Text>
-            </TouchableOpacity>
+            {/* Clean full-width mobile action buttons */}
+            <View style={styles.mobileActionsRow}>
+              <TouchableOpacity style={[styles.secondaryActionBtn, { flex: 1, justifyContent: 'center' }]} onPress={triggerPrint} activeOpacity={0.8}>
+                <Ionicons name="print-outline" size={16} color={c.text} />
+                <Text style={styles.secondaryActionText}>{isTe ? 'ప్రింట్' : 'Print'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.primaryActionBtn, { flex: 1.3, justifyContent: 'center' }]} onPress={triggerDownload} activeOpacity={0.85}>
+                <Ionicons name="cloud-download-outline" size={16} color={isDark ? '#3E0F1A' : '#FFFFFF'} />
+                <Text style={styles.primaryActionText}>{isTe ? 'PDF డౌన్‌లోడ్' : 'Download PDF'}</Text>
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
+        ) : (
+          <View style={styles.toolbarInner}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbsScroll}>
+              {[1, 2, 3, 4].map((p) => {
+                const active = !viewAll && selectedPage === p;
+                return (
+                  <TouchableOpacity
+                    key={p}
+                    style={[styles.pageTab, active && styles.pageTabActive]}
+                    onPress={() => { setViewAll(false); setSelectedPage(p); }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={[styles.pageTabNum, active && styles.pageTabNumActive]}>0{p}</Text>
+                    <Text style={[styles.pageTabLabel, active && styles.pageTabLabelActive]}>{pageLabels[p - 1]}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+              <TouchableOpacity
+                style={[styles.pageTab, viewAll && styles.pageTabActive]}
+                onPress={() => setViewAll(true)}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="layers-outline" size={14} color={viewAll ? (isDark ? '#3E0F1A' : '#FFFFFF') : c.textSecondary} />
+                <Text style={[styles.pageTabLabel, viewAll && styles.pageTabLabelActive]}>{isTe ? 'అన్నీ' : 'All'}</Text>
+              </TouchableOpacity>
+            </ScrollView>
+
+            <View style={styles.actionsBar}>
+              <TouchableOpacity style={styles.secondaryActionBtn} onPress={triggerPrint} activeOpacity={0.8}>
+                <Ionicons name="print-outline" size={16} color={c.text} />
+                <Text style={styles.secondaryActionText}>{isTe ? 'ప్రింట్' : 'Print'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.primaryActionBtn} onPress={triggerDownload} activeOpacity={0.85}>
+                <Ionicons name="cloud-download-outline" size={16} color={isDark ? '#3E0F1A' : '#FFFFFF'} />
+                <Text style={styles.primaryActionText}>{isTe ? 'PDF' : 'Download PDF'}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
       </View>
 
       {/* A4 Sheet Workspace */}
@@ -603,6 +655,46 @@ const getStyles = (theme, isDark, isCompact) => {
       justifyContent: 'space-between',
       gap: 12,
     },
+    mobileToolbar: {
+      width: '100%',
+      gap: 8,
+    },
+    mobileTabsRow: {
+      width: '100%',
+      flexDirection: 'row',
+      gap: 5,
+    },
+    mobileTabBtn: {
+      flex: 1,
+      minWidth: 0,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 2,
+      paddingVertical: 7,
+      paddingHorizontal: 3,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: isDark ? c.background : '#FAF8F4',
+    },
+    mobileTabNum: {
+      fontSize: 9.5,
+      fontWeight: '700',
+      color: c.accent,
+      fontFamily: fontFamilies.mono,
+      lineHeight: 11,
+    },
+    mobileTabLabel: {
+      fontSize: 10.5,
+      fontWeight: '600',
+      color: c.textSecondary,
+      fontFamily: fontFamilies.body,
+    },
+    mobileActionsRow: {
+      width: '100%',
+      flexDirection: 'row',
+      gap: 8,
+    },
     thumbsScroll: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -630,7 +722,7 @@ const getStyles = (theme, isDark, isCompact) => {
       fontFamily: fontFamilies.mono,
     },
     pageTabNumActive: {
-      color: isDark ? '#3E0F1A' : '#E5C57B',
+      color: isDark ? '#3E0F1A' : '#F2E9DA',
     },
     pageTabLabel: {
       fontSize: 12,
