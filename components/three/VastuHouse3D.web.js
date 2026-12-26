@@ -630,13 +630,19 @@ export default function VastuHouse3D({ brand = '#7A182B', accent = '#8B1E32', is
       return { left, top };
     };
 
+    const isCompactScreen = () => window.innerWidth < 1024;
+    let lastInteract = -10;
+    let autoAz = 0;
+
     const onDown = (e) => {
       if (viewModeRef.current === 'blueprint') return;
-      if (e.pointerType === 'mouse') {
+      if (e.pointerType === 'mouse' || e.pointerType === 'touch' || e.pointerType === 'pen') {
         orbit.dragging = true;
         orbit.startX = e.clientX;
         orbit.startY = e.clientY;
-        mount.style.cursor = 'grabbing';
+        orbit.isTouch = e.pointerType === 'touch';
+        lastInteract = idle;
+        if (e.pointerType === 'mouse') mount.style.cursor = 'grabbing';
       }
     };
 
@@ -644,7 +650,7 @@ export default function VastuHouse3D({ brand = '#7A182B', accent = '#8B1E32', is
       const rect = mount.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-      pointer.inside = pointer.x >= -1 && pointer.x <= 1 && pointer.y >= -1 && pointer.y <= 1;
+      pointer.inside = e.pointerType !== 'touch' && pointer.x >= -1 && pointer.x <= 1 && pointer.y >= -1 && pointer.y <= 1;
       pointer.ndc.set(pointer.x, -pointer.y);
       pointer.clientX = e.clientX - rect.left;
       pointer.clientY = e.clientY - rect.top;
@@ -654,24 +660,36 @@ export default function VastuHouse3D({ brand = '#7A182B', accent = '#8B1E32', is
         const dy = e.clientY - orbit.startY;
         orbit.startX = e.clientX;
         orbit.startY = e.clientY;
-        orbit.targetAz -= dx * 0.008;
-        orbit.targetEl = THREE.MathUtils.clamp(orbit.targetEl + dy * 0.005, -0.25, 0.55);
+        lastInteract = idle;
+        // On touch devices, let horizontal swipes orbit smoothly while vertical swipes keep scrolling the page
+        if (orbit.isTouch) {
+          if (Math.abs(dx) >= Math.abs(dy) * 0.6) {
+            orbit.targetAz -= dx * 0.011;
+          }
+        } else {
+          orbit.targetAz -= dx * 0.008;
+          orbit.targetEl = THREE.MathUtils.clamp(orbit.targetEl + dy * 0.005, -0.25, 0.55);
+        }
       }
     };
 
     const onUp = () => {
       orbit.dragging = false;
+      orbit.isTouch = false;
+      lastInteract = idle;
       mount.style.cursor = hoveredId ? 'pointer' : (viewModeRef.current === '3d' ? 'grab' : 'default');
     };
 
     const onLeave = () => {
       pointer.inside = false;
       orbit.dragging = false;
+      orbit.isTouch = false;
     };
 
     mount.addEventListener('pointerdown', onDown);
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     mount.addEventListener('pointerleave', onLeave);
 
     let visible = true;
@@ -899,10 +917,13 @@ export default function VastuHouse3D({ brand = '#7A182B', accent = '#8B1E32', is
       }
       pGeo.attributes.position.needsUpdate = true;
 
-      // Camera: responsive orbit in 3D, razor-true North-up top-down in Blueprint
+      // Camera: responsive orbit in 3D (smooth auto-rotation on mobile/tablet), razor-true North-up in Blueprint
       const intro = easeInOutCubic(seg(t, 0, 3.4));
-      const sway = Math.sin(idle * 0.16) * 0.18 * (1 - flat);
-      const baseAz = Math.PI / 4 + sway + orbit.azOffset + pointer.sx * 0.22 * (1 - flat);
+      if (isCompactScreen() && !reduceMotion && !orbit.dragging && viewModeRef.current === '3d' && t > 2.2 && idle - lastInteract > 1.6) {
+        autoAz += dt * 0.28 * (1 - flat);
+      }
+      const sway = isCompactScreen() ? 0 : Math.sin(idle * 0.16) * 0.18 * (1 - flat);
+      const baseAz = Math.PI / 4 + sway + autoAz + orbit.azOffset + pointer.sx * 0.22 * (1 - flat);
       const az = THREE.MathUtils.lerp(baseAz, 0, flat) + (1 - intro) * 0.75;
       const baseEl = THREE.MathUtils.clamp(0.58 + orbit.elOffset - pointer.sy * 0.09 * (1 - flat), 0.34, 1.15);
       const el = THREE.MathUtils.lerp(baseEl, 1.545, flat) + (1 - intro) * 0.18;
@@ -927,6 +948,7 @@ export default function VastuHouse3D({ brand = '#7A182B', accent = '#8B1E32', is
       mount.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       mount.removeEventListener('pointerleave', onLeave);
       if (ro) ro.disconnect();
       else window.removeEventListener('resize', resize);
